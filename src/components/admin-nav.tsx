@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/admins", en: "ADMINS", ja: "管理者管理" },
   { href: "/admin/assignments", en: "ASSIGNMENTS", ja: "担当者管理" },
   { href: "/admin/transfers", en: "TRANSFERS", ja: "連携状況" },
+  { href: "/admin/self-value", en: "SELF VALUE", ja: "三の礼 実施状況" },
   { href: "/admin/audit", en: "AUDIT LOGS", ja: "操作履歴" },
   { href: "/admin/settings", en: "SETTINGS", ja: "設定" },
 ];
