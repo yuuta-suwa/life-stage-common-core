@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getAccess } from "@/lib/access";
-import { isAdmin } from "@/lib/access-policy";
 import { isSupabaseConfigured } from "@/lib/env";
 
 export default async function Home() {
@@ -20,7 +19,7 @@ export default async function Home() {
   const access = await getAccess();
   if (access.authenticated) {
     if (access.status !== "active") redirect("/status");
-    redirect(isAdmin(access) ? "/admin" : "/account");
+    redirect("/account"); // ホーム＝アプリ一覧（管理者も同じ。管理画面は右上の ADMIN から）
   }
   return (
     <main className="narrow">

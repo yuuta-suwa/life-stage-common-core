@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: "LIFE STAGE COMMON CORE",
   description: "LIFE STAGE 共通アクセス権・データベース基盤",
   robots: { index: false, follow: false },
+  applicationName: "LIFE STAGE",
+  appleWebApp: { capable: true, title: "LIFE STAGE", statusBarStyle: "black-translucent" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#13294b" };
 
