@@ -82,6 +82,12 @@ const MESSAGES: Record<string, { ja: string; en: string }> = {
   TOO_LONG: { ja: "入力が長すぎます。", en: "Input is too long." },
   LOG_CANCELLED: { ja: "中止中のログです。進行中に戻してから記録してください。", en: "This log is cancelled." },
   ALREADY_COMPLETED: { ja: "三の礼まで完了したログは保留・中止にできません。", en: "Already completed." },
+  APP00_NOT_STARTED: { ja: "旅をはじめる手続き（同意）がまだです。APP00 のホームから始めてください。", en: "Please start your journey first." },
+  QUEST_LOCKED: { ja: "前の QUEST を確定すると開きます。", en: "Complete the previous quest first." },
+  TREASURE_REQUIRED: { ja: "「私の発見（MY TREASURE）」を書いてから確定してください。", en: "Write your discovery before confirming." },
+  VICTORY_REQUIRED: { ja: "経験を1つ以上記録し、作品に掲載してください。", en: "Record at least one experience." },
+  SCORE_INCOMPLETE: { ja: "15項目すべてに 1〜5 で答えてください。", en: "Answer all 15 items (1–5)." },
+  HISTORY_IMMUTABLE: { ja: "確定した記録は変更できません。", en: "Confirmed records cannot be changed." },
   INVALID_REQUEST: { ja: "入力内容が正しくありません。", en: "Invalid input." },
   UNKNOWN: { ja: "処理できませんでした。時間をおいて再試行してください。", en: "Something went wrong." },
 };

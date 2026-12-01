@@ -1,5 +1,12 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-01 (13) APP00 SELF DISCOVERY（D-61〜D-65）
+- 仕様：構想設計仕様書 Ver.1.0・ビジュアル指示書 Ver.1.0（原案：開発仕様書 40p・構想書 25p）。詳細は `docs/app00/`。
+- DB：migration 0019 `20261201000100_app00_self_discovery.sql`（11テーブル・`a0_*` RPC・APP00→APP01 経路）。開発 DB に適用し RLS・権限を確認。
+- 画面：OPENING・はじめに・旅の約束・HOME・MAP・QUEST（7工程）・VICTORY JOURNEY・STATEMENT・DAILY・約束・30日実践・GROWTH・BOOK（目次/章/全章 PDF/版/共有）・FINAL・GRAND FINALE・NEXT JOURNEY・SETTINGS・メンター閲覧・APP01 参照画面。
+- テスト：単体＋DB 205 件、E2E app00 16/16（不具合3件を修正。`docs/app00/TEST_RESULTS.md`）。
+- 未検証：実機での演出・印刷、実 Google ログインからの通し操作。設問・STORY・AI 文は再構成案（`docs/app00/OPEN_ITEMS.md`）。
+
 ## 2026-11-30 (12) APP03 自己価値最大化 第1弾：恩感力・三の礼（D-59・D-60）
 - 仕様：LIFE STAGE APP03 開発仕様書 v1.0。アプリコード `SELF_VALUE`（「APP03 自己価値最大化」）。既存の APP03 MAKE IT REAL（外部サイト）はそのまま残す（発注者回答「両方残す」）。
 - DB：migration 0018 `20261130000100_app03_self_value.sql`（恩感ログ・三段階・日々の実践・月間目標と履歴・月間振り返りと履歴・変更履歴、書き込みは RPC のみ、本人のみ閲覧、管理者は件数のみの `admin_sv_overview`）。

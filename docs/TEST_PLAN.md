@@ -130,3 +130,6 @@ pnpm lint && pnpm typecheck && pnpm build && pnpm check:bundle
 
 ## 7. 合格基準
 AT01〜AT20 の自動・実DB・画面とも全件合格、Critical/High の権限不備 0 件、管理者操作マニュアルと引き継ぎ資料が完成していること。
+
+## 8. APP00 SELF DISCOVERY（2026-12-01）
+結果は `docs/app00/TEST_RESULTS.md`。実行：単体・DB は `pnpm test`、E2E は `node tests/e2e/app00.e2e.mjs`（ローカル Supabase 実スタック＋本番ビルドを localhost:3100 で起動）。

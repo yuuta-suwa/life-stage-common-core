@@ -17,6 +17,7 @@ export default async function App01Layout({ children }: { children: React.ReactN
             <Link href="/apps/APP01">HOME</Link>
             <Link href="/apps/APP01/discovery">MY LIFE DISCOVERY</Link>
             <Link href="/apps/APP01/shares">共有と返信</Link>
+            <Link href="/apps/APP01/app00">APP00 からの参照</Link>
           </>
         ) : null}
         <Link href="/apps/APP01/received">受け取った共有</Link>
