@@ -123,9 +123,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <h2 className="ls-h2"><b>MORE APPS</b><span>その他のアプリ</span></h2>
             <div className="ls-mini-apps">
               {others.map((a) => a.granted ? (
-                <Link key={a.code} href={`/apps/${a.code}`} prefetch={false} className="ls-mini">
-                  <span><b>{a.name_en}</b><br /><span className="ls-small ls-sub">{a.name_ja}{a.base_url ? "（外部サイトに移動します）" : ""}</span></span>
-                </Link>
+                <div key={a.code} className="ls-mini" data-testid={`ls-mini-${a.code}`}>
+                  <span style={{ flex: 1 }}><b>{a.name_en}</b><br /><span className="ls-small ls-sub">{a.name_ja}</span>{a.base_url ? <><br /><span className="ls-small ls-sub">外部サイトに移動します</span></> : null}</span>
+                  <Link className="ls-btn ghost small" href={`/apps/${a.code}`} prefetch={false}>開く <span aria-hidden="true">→</span></Link>
+                </div>
               ) : (
                 <div key={a.code} className="ls-mini" aria-disabled="true" style={{ opacity: 0.7 }}>
                   <span><b>{a.name_en}</b><br /><span className="ls-small ls-sub">{a.name_ja}｜権限なし</span></span>
@@ -137,7 +138,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
         <h2 className="ls-h2" id="settings"><b>MY PAGE</b><span>アカウント・設定</span></h2>
         <div className="ls-card ls-settings">
-          <details open={Boolean(sp.ok || sp.error)}>
+          <details open>
             <summary>プロフィール</summary>
             <div className="ls-panel">
       <div>

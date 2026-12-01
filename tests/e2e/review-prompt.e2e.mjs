@@ -51,6 +51,8 @@ async function main() {
   });
 
   const ctx = await loginContext(browser, U);
+  // Ver.2.1：設問は既定で 1 問ずつ。この試験は全設問を一度に入力するため一覧表示で開く
+  await ctx.addCookies([{ name: "a1-view", value: "list", domain: "localhost", path: "/apps/APP01" }]);
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://localhost:3100" });
   const p = await ctx.newPage();
 
