@@ -1,8 +1,16 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getAccess } from "@/lib/access";
 import { isSupabaseConfigured } from "@/lib/env";
+import { signInWithGoogle } from "@/app/auth/actions";
+import { Opening } from "@/features/program/opening";
+import { programFonts } from "@/features/program/fonts";
+import "@/features/program/program.css";
+
+/**
+ * 共通の入口（既存の公開 URL「/」）。毎回 OPENING を表示する（Ver.2.1）。
+ * Login：有効なセッションがあれば再認証せず HOME（/account）へ。未ログインは既存の Google 認証 → HOME。
+ * 招待されていない・停止中などは HOME 側の既存の判定で /status に案内される。
+ */
 
 export default async function Home() {
   await connection(); // 常にリクエスト時に判定（ビルド時の静的化を防ぐ）
@@ -17,25 +25,11 @@ export default async function Home() {
     );
   }
   const access = await getAccess();
-  if (access.authenticated) {
-    if (access.status !== "active") redirect("/status");
-    redirect("/account"); // ホーム＝アプリ一覧（管理者も同じ。管理画面は右上の ADMIN から）
-  }
+  const authed = access.authenticated;
+  const dest = authed && access.status !== "active" ? "/status" : "/account";
   return (
-    <main className="narrow">
-      <section className="hero">
-        <div className="en">INVITATION ONLY</div>
-        <h1>LIFE STAGE</h1>
-        <p>
-          LIFE STAGE の各アプリ（APP01〜APP03・LIFE ACCOUNTING）共通のアクセス基盤です。ご利用には管理者からの招待が必要です。
-          <br />
-          <span className="small">This service is invitation-only.</span>
-        </p>
-      </section>
-      <div className="card auth-card">
-        <p>招待メールのリンクを開いてください。登録済みの方はログインできます。</p>
-        <Link href="/login" className="btn">ログイン｜Sign in</Link>
-      </div>
-    </main>
+    <div className={`ls-root ${programFonts}`}>
+      <Opening mode="page" authed={authed} dest={dest} googleAction={signInWithGoogle} />
+    </div>
   );
 }

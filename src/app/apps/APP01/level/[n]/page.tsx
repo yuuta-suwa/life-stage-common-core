@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { getStage, CAPABILITIES, LIFE_STAGE_STEPS } from "@/features/app01/stages";
@@ -8,6 +9,7 @@ import { COPY } from "@/features/app01/copy";
 import { consistencyReport, lines, stageItems, stageStates, str, visionImages, xp } from "@/features/app01/logic";
 import { answersByStage, hasApp01Consent, loadLatestConfirmed, loadStageRows, signedVisionUrls } from "@/features/app01/data";
 import { StageForm } from "@/features/app01/stage-form";
+import { VIEW_COOKIE } from "@/features/app01/view-pref";
 import { SharePanel } from "@/features/app01/share-panel";
 import { SideQuest } from "@/features/app01/side-quest";
 
@@ -28,12 +30,19 @@ export default async function LevelPage({ params, searchParams }: {
   const state = states[no];
   const row = rows.find((r) => r.stage_no === no);
   const confirmed = answersByStage(latest);
+  // 現行の工程（導入→入力→確定→共有〔任意〕→クリア）を表示。7工程（HOOK〜NEXT STORY）は教育内容の承認後に置き換える
+  const phase = sp.cleared === "1" ? 4 : state === "confirmed" ? 2 : 1;
   const header = (
-    <div className="page-head">
-      <div className="en">LEVEL {String(no).padStart(2, "0")}｜{stage.code}</div>
+    <section className="a1-level-hero">
+      <p className="ls-eyebrow">LEVEL {String(no).padStart(2, "0")}｜{stage.code}</p>
       <h1>{stage.title}</h1>
       <p>{stage.intro}</p>
-    </div>
+      <div className="a1-steps" aria-label="LEVEL の工程">
+        {["導入", "入力", "確定", "共有（任意）", "クリア"].map((t, i) => (
+          <span key={t} className={i < phase ? "done" : i === phase ? "on" : undefined} aria-current={i === phase ? "step" : undefined}>{i < phase ? "✓ " : ""}{t}</span>
+        ))}
+      </div>
+    </section>
   );
 
   if (state === "locked") {
@@ -82,7 +91,7 @@ export default async function LevelPage({ params, searchParams }: {
       {header}
       {state === "recheck" ? <div className="notice warn">{COPY.recheckNotice}（前の LEVEL が編集されたため、{COPY.recheck}です。内容を確認して、もう一度確定してください）</div> : null}
       {state === "confirmed" ? <div className="notice ok">確定済みです（第{row?.version}版）。編集すると下書きに戻り、確定済みの後続 LEVEL は再確認が必要になります。</div> : null}
-      <details className="card"><summary>AI 精査・確定対象</summary><p className="small">{stage.aiTarget}</p></details>
+      <details className="card" style={{ marginTop: 14 }}><summary>AI 精査・確定対象</summary><p className="small">{stage.aiTarget}</p></details>
 
       {no === 7 ? (
         <div className="card">
@@ -101,7 +110,7 @@ export default async function LevelPage({ params, searchParams }: {
       {no === 9 ? <SideQuest /> : null}
 
       <StageForm stage={stage} initial={answers} state={state} userId={access.user_id!} imageUrls={imageUrls} desires={desires}
-        report={no === 10 ? consistencyReport(confirmed) : undefined} />
+        report={no === 10 ? consistencyReport(confirmed) : undefined} listView={(await cookies()).get(VIEW_COOKIE)?.value === "list"} />
 
       <div className="row" style={{ marginTop: 16 }}>
         <Link className="btn ghost" href="/apps/APP01">{COPY.back}</Link>

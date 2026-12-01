@@ -18,6 +18,8 @@
 | R-07 | 試験運用のテスト利用者5名（Admin1・Mentor1・User2 ＋ Super Admin） | Phase 6 |
 
 ## 発注者確認事項（未決）
+- **Ver.2.1**：`docs/v21/GAP_AUDIT.md` §4 の未決 7 件（設問 2 件の文言、HOME の見出し文言、APP03 カードの対象、3 SCORE 第3軸名、APP00 参照の設問対応、7 工程の割り当て、VICTORY の共通化方式）。試作のビジュアル承認（R-15）。
+
 - **APP00**：`docs/app00/OPEN_ITEMS.md` の A0-Q1〜Q6（設問原文の照合、映画の扱い、APP00 権限の付与対象 ほか）。実機での演出・PDF 保存の確認（R-14）。
 
 | ID | 内容 | 暫定対応 |

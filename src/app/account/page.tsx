@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
+import { signInWithGoogle } from "@/app/auth/actions";
+import { programFonts } from "@/features/program/fonts";
+import { ProgramHeader } from "@/features/program/header";
+import { Horizon } from "@/features/program/horizon";
+import { OpeningGate } from "@/features/program/opening-gate";
+import { APP_ART, AppArt } from "@/features/program/app-art";
+import { loadJourney, progressPercent, type AppProgress } from "@/features/program/journey";
+import "@/features/program/program.css";
 import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { Flash, PageHeader, RoleBadges, SectionTitle, StatusBadge, formatDateTime } from "@/components/ui";
+import { RoleBadges, StatusBadge, formatDateTime } from "@/components/ui";
+import { messageFor } from "@/lib/errors";
 import { SubmitButton } from "@/components/submit-button";
 import { cancelDeletion, recordPrivacyConsent, requestDeletion, revokeShare, updateDisplayName } from "./actions";
 
@@ -10,36 +19,128 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const access = await requirePage({ kind: "active" }, "/account");
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ data: consents }, { data: shares }, { data: deletions }] = await Promise.all([
+  const [{ data: consents }, { data: shares }, { data: deletions }, journey] = await Promise.all([
     supabase.from("consent_records").select("id, consent_type, consent_version, granted_at, withdrawn_at").order("granted_at", { ascending: false }),
     supabase.from("data_shares").select("id, app_code, resource_type, permission, status, expires_at, created_at").eq("owner_id", access.user_id!).order("created_at", { ascending: false }),
     supabase.from("deletion_requests").select("id, status, requested_at").in("status", ["requested", "confirmed"]),
+    loadJourney(supabase, access),
   ]);
   const privacyAgreed = (consents ?? []).some((c) => c.consent_type === "privacy" && !c.withdrawn_at);
   const openDeletion = (deletions ?? [])[0];
 
+  const main = ["APP00", "APP01", "APP02", "APP03"];
+  const others = access.apps.filter((a) => !main.includes(a.code));
+  const cont = journey.continueWith;
+  const contApp = cont ? access.apps.find((a) => a.code === cont.code) : null;
+  const contPct = cont ? progressPercent(cont) : null;
+  const name = access.display_name?.trim();
+  const flashErr = sp.error ? messageFor(sp.error) : null;
+
   return (
-    <main className="narrow" style={{ maxWidth: 960 }}>
-      <PageHeader en="MY ACCOUNT" ja="アカウント" desc="ご自身の利用状況・同意・共有・データを確認できます。" />
-      <Flash ok={sp.ok} error={sp.error} />
-
-      <SectionTitle en="APPS" ja="利用できるアプリ" />
-      <div className="app-tiles">
-        {access.apps.map((a) => (
-          <div key={a.code} className={`app-tile ${a.granted ? "on" : "off"}`}>
-            <div className="code">{a.code}</div>
-            <h3>{a.name_en}</h3>
-            <div className="muted small">{a.name_ja}</div>
-            <div style={{ marginTop: 10 }}>
-              {a.granted ? <Link className="btn small" href={`/apps/${a.code}`} prefetch={false}>開く｜Open</Link> : <span className="badge plain">権限なし No access</span>}
-              {a.granted && a.base_url ? <div className="small muted" style={{ marginTop: 6 }}>外部サイトに移動します</div> : null}
-            </div>
+    <div className={`ls-root ${programFonts}`}>
+      <OpeningGate dest="/account" googleAction={signInWithGoogle} />
+      <ProgramHeader access={access} />
+      <main className="ls-page">
+        <section className="ls-hero" aria-label="LIFE STAGE Program">
+          <Horizon />
+          <div className="ls-hero-copy ls-fade-in">
+            <p className="ls-eyebrow">WELCOME TO LIFE STAGE Program</p>
+            <p className="ls-serif" style={{ margin: "10px 0 0", fontSize: 18 }}>{name ? `ようこそ、${name} さん。` : "ようこそ。"}</p>
+            <h1>あなたの人生創造の旅へ。</h1>
+            <p className="ls-serif">人生創造&amp;経営プログラム</p>
           </div>
-        ))}
-      </div>
+        </section>
 
-      <SectionTitle en="PROFILE" ja="プロフィール" />
-      <div className="card">
+        {flashErr ? <p className="ls-notice error" role="alert">{flashErr.ja}</p> : sp.ok ? <p className="ls-notice ok" role="status">保存しました。</p> : null}
+
+        <div className="ls-home-top">
+          <section className="ls-card ls-glass" aria-labelledby="ls-continue">
+            <p className="ls-eyebrow" id="ls-continue">CONTINUE｜次のステップ</p>
+            {cont && contApp ? (
+              <div className="ls-continue" style={{ marginTop: 10 }}>
+                <div className={`ls-ring${contPct === null ? " unknown" : ""}`} style={{ "--p": contPct ?? 0 } as React.CSSProperties} role="img" aria-label={`${cont.code} の進捗 ${contPct ?? "未取得"}%`}>
+                  <span>{contPct === null ? "—" : <>{contPct}<small>%</small></>}</span>
+                </div>
+                <div>
+                  <p className="ls-small ls-sub" style={{ margin: 0 }}>{cont.code}｜{contApp.name_en}</p>
+                  <h3>{cont.next?.label}</h3>
+                  <p className="ls-small ls-sub" style={{ margin: "0 0 10px" }}>{cont.done ?? 0} / {cont.total} {cont.unit} 確定</p>
+                  <Link className="ls-btn primary" href={cont.next?.href ?? `/apps/${cont.code}`} prefetch={false} data-testid="ls-continue-cta">続ける <span aria-hidden="true">→</span></Link>
+                </div>
+              </div>
+            ) : (
+              <p className="ls-sub" style={{ marginTop: 10 }}>{access.apps.some((a) => a.granted) ? "すべて完了しているか、続きの記録がありません。下のアプリから選んでください。" : "利用できるアプリはまだありません。管理者からの利用権限の付与をお待ちください。"}</p>
+            )}
+          </section>
+          <section className="ls-card ls-glass" aria-labelledby="ls-myjourney">
+            <p className="ls-eyebrow" id="ls-myjourney">MY JOURNEY｜プログラムの現在地</p>
+            <ul className="ls-journey-list" style={{ marginTop: 8 }}>
+              {main.map((code) => {
+                const p = journey.apps[code];
+                const label = p.state === "locked" ? "権限なし" : p.state === "unknown" ? "未取得" : p.state === "done" ? "完了" : p.state === "doing" ? `${p.done}/${p.total} ${p.unit}` : "未開始";
+                return (
+                  <li key={code}>
+                    <b>{code}</b>
+                    <span className="ls-small ls-sub">{access.apps.find((a) => a.code === code)?.name_ja ?? "—"}</span>
+                    <span className={`ls-pill ${p.state === "done" ? "done" : p.state === "doing" ? "doing" : "none"}`}>{label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="ls-small ls-sub" style={{ margin: "8px 0 0" }}>進捗はあなたの記録から表示しています（外部サイトのアプリは取得できないため「未取得」）。</p>
+          </section>
+        </div>
+
+        <h2 className="ls-h2"><b>LIFE STAGE APPS</b><span>プログラムのアプリ</span></h2>
+        <div className="ls-apps">
+          {main.map((code) => {
+            const a = access.apps.find((x) => x.code === code);
+            const p: AppProgress = journey.apps[code];
+            const body = (
+              <>
+                <AppArt kind={APP_ART[code]} />
+                <div className="ls-app-body">
+                  <span className="ls-code">{code}</span>
+                  <span className="ls-name">{a?.name_en ?? "—"}</span>
+                  <span className="ls-ja">{a?.name_ja ?? "準備中"}</span>
+                  <div className="ls-foot">
+                    <span className={`ls-pill ${p.state === "done" ? "done" : p.state === "doing" ? "doing" : "none"}`}>
+                      {!a ? "準備中" : !a.granted ? "権限なし" : p.state === "unknown" ? (a.base_url ? "外部サイト" : "未取得") : p.state === "done" ? "完了" : p.state === "doing" ? `${p.done}/${p.total} ${p.unit}` : "未開始"}
+                    </span>
+                    {a?.granted ? <span className="ls-go" aria-hidden="true">→</span> : null}
+                  </div>
+                </div>
+              </>
+            );
+            return a?.granted
+              ? <Link key={code} href={`/apps/${code}`} prefetch={false} className={`ls-app${cont?.code === code ? " current" : ""}`} data-testid={`ls-app-${code}`}>{body}</Link>
+              : <div key={code} className="ls-app off" aria-disabled="true">{body}</div>;
+          })}
+        </div>
+
+        {others.length ? (
+          <>
+            <h2 className="ls-h2"><b>MORE APPS</b><span>その他のアプリ</span></h2>
+            <div className="ls-mini-apps">
+              {others.map((a) => a.granted ? (
+                <Link key={a.code} href={`/apps/${a.code}`} prefetch={false} className="ls-mini">
+                  <span><b>{a.name_en}</b><br /><span className="ls-small ls-sub">{a.name_ja}{a.base_url ? "（外部サイトに移動します）" : ""}</span></span>
+                </Link>
+              ) : (
+                <div key={a.code} className="ls-mini" aria-disabled="true" style={{ opacity: 0.7 }}>
+                  <span><b>{a.name_en}</b><br /><span className="ls-small ls-sub">{a.name_ja}｜権限なし</span></span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        <h2 className="ls-h2" id="settings"><b>MY PAGE</b><span>アカウント・設定</span></h2>
+        <div className="ls-card ls-settings">
+          <details open={Boolean(sp.ok || sp.error)}>
+            <summary>プロフィール</summary>
+            <div className="ls-panel">
+      <div>
         <dl className="kv">
           <dt>連携用ID<small>外部アプリ（APP03）の本人照合に使います</small></dt><dd><code>{access.user_id}</code> <CopyButton label="コピー" text={access.user_id ?? ""} /></dd>
           <dt>メールアドレス</dt><dd>{access.email}</dd>
@@ -55,8 +156,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </form>
       </div>
 
-      <SectionTitle en="CONSENT" ja="同意" />
-      <div className="card">
+            </div>
+          </details>
+          <details>
+            <summary>同意</summary>
+            <div className="ls-panel">
+      <div>
         {privacyAgreed ? (
           <p>プライバシーポリシー（2026-11版）に同意済みです。</p>
         ) : (
@@ -79,8 +184,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         ) : null}
       </div>
 
-      <SectionTitle en="SHARING" ja="共有の管理" />
-      <div className="card">
+            </div>
+          </details>
+          <details id="settings-sharing">
+            <summary>共有の管理</summary>
+            <div className="ls-panel">
+      <div>
         <p className="small muted">
           共有はご本人の操作でのみ行われ、いつでもアプリ内の閲覧権限を撤回できます。ただし、相手がダウンロード済みの画像・PDFや外部へのコピーは回収できません。
         </p>
@@ -107,8 +216,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         ) : <p className="muted">共有はありません。</p>}
       </div>
 
-      <SectionTitle en="MY DATA" ja="データの出力・削除" />
-      <div className="card">
+            </div>
+          </details>
+          <details>
+            <summary>データの出力・削除</summary>
+            <div className="ls-panel">
+      <div>
         <p>ご自身のデータを JSON 形式でダウンロードできます。</p>
         <a className="btn ghost" href="/api/me/export">データを出力する｜Export</a>
         <hr style={{ border: 0, borderTop: "1px solid var(--line)", margin: "18px 0" }} />
@@ -131,6 +244,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </details>
         )}
       </div>
-    </main>
+            </div>
+          </details>
+        </div>
+      </main>
+    </div>
   );
 }

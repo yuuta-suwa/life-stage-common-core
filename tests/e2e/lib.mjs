@@ -90,8 +90,12 @@ export async function sessionCookies(email, { mfa = false } = {}) {
 
 /** 指定ユーザーとしてログイン済みのブラウザコンテキストを作る */
 export async function loginContext(browser, email, opts = {}) {
-  const ctx = await browser.newContext({ baseURL: env.base, viewport: opts.viewport ?? { width: 1280, height: 900 }, locale: "ja-JP" });
-  await ctx.addCookies(await sessionCookies(email, opts));
+  const { mfa, opening, ...contextOptions } = opts; // viewport 以外（端末の倍率・録画・動き軽減など）もそのまま渡す
+  const ctx = await browser.newContext({ baseURL: env.base, locale: "ja-JP", ...contextOptions, viewport: opts.viewport ?? { width: 1280, height: 900 } });
+  await ctx.addCookies(await sessionCookies(email, { mfa }));
+  // HOME の OPENING（Ver.2.1）は、OPENING 自体を試験する場合（opening: true）以外は表示済みとして扱う
+  // （Login 後に付く「通過済み」の印を毎回付けておく。本番の判定処理をそのまま使い、試験専用の分岐は作らない）
+  if (!opening) await ctx.addInitScript(() => { try { sessionStorage.setItem("ls-opening-pass", String(Date.now())); } catch { /* 無視 */ } });
   return ctx;
 }
 

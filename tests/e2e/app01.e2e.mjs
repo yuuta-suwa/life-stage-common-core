@@ -58,6 +58,9 @@ async function confirmLevel(page) {
   await page.getByText("STAGE CLEAR").first().waitFor();
 }
 
+// Ver.2.1：設問は既定で 1 問ずつ表示。従来の試験手順（全設問を一度に入力）では一覧表示を使う
+const listView = (ctx) => ctx.addCookies([{ name: "a1-view", value: "list", domain: new URL(env.base).hostname, path: "/apps/APP01" }]);
+
 async function main() {
   await db.connect();
   const browser = await chromium.launch();
@@ -75,6 +78,7 @@ async function main() {
     // 既存の Super Admin がいる場合（再実行時）は bootstrap できないため SQL で付与
     const has = await sql("select 1 from public.admin_roles where role='super_admin' and revoked_at is null");
     const ctx = await loginContext(browser, ADMIN);
+    await listView(ctx);
     const page = await ctx.newPage();
     if (!has.length) {
       const [{ r }] = await sql("select private.bootstrap_super_admin($1) as r", [ADMIN]);
@@ -90,6 +94,7 @@ async function main() {
     expect(/\/admin\/mfa/.test(page.url()), `MFA 未設定の管理者が /admin/mfa に誘導されません（${page.url()}）`);
     await ctx.close();
     admin = await loginContext(browser, ADMIN, { mfa: true });
+    await listView(admin);
     const p2 = await admin.newPage();
     await p2.goto("/admin");
     expect(!/mfa|login/.test(p2.url()), `aal2 でも管理画面に入れません（${p2.url()}）`);
@@ -122,6 +127,7 @@ async function main() {
     const link = (await page.locator(".link-box code").textContent()).trim();
     await page.close();
     const ctx = await loginContext(browser, email);
+    await listView(ctx);
     const p = await ctx.newPage();
     await p.goto(link.replace(/^https?:\/\/[^/]+/, ""));
     await p.getByRole("button", { name: /このアカウントで受諾する/ }).click();
@@ -141,6 +147,7 @@ async function main() {
 
   await step("別アカウント（招待先と異なるメール）では受諾できない", async () => {
     const ctx = await loginContext(browser, OTHER);
+    await listView(ctx);
     const p = await ctx.newPage();
     await p.goto(inviteLink.replace(/^https?:\/\/[^/]+/, ""));
     await p.getByRole("button", { name: /このアカウントで受諾する/ }).click();
@@ -151,6 +158,7 @@ async function main() {
 
   await step("招待された一般利用者が受諾 → APP01 が利用可能になる", async () => {
     user = await loginContext(browser, USER);
+    await listView(user);
     const p = await user.newPage();
     await p.goto(inviteLink.replace(/^https?:\/\/[^/]+/, ""));
     await p.getByRole("button", { name: /このアカウントで受諾する/ }).click();
@@ -239,6 +247,7 @@ async function main() {
   await step("LEVEL03：ChatGPT 投げ込みガイド（優先願望を引用した文章をコピーでき、スマホでもはみ出さない）", async () => {
     for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
       const ctx = await loginContext(browser, USER, { viewport: vp });
+      await listView(ctx);
       await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: env.base });
       const p = await ctx.newPage();
       await p.goto("/apps/APP01/level/3");
@@ -322,6 +331,7 @@ async function main() {
   await step("ログアウト → 再ログイン後も回答・状態が保持され「前回の続きから」で LEVEL10 へ", async () => {
     const p = await user.newPage();
     await p.goto("/account");
+    await p.locator('summary[aria-label="アカウントメニュー"]').click(); // Ver.2.1：ログアウトは MY PAGE メニュー内
     const out = p.getByRole("button", { name: /ログアウト/ });
     if (await out.count()) {
       await out.first().click();
@@ -329,6 +339,7 @@ async function main() {
     }
     await user.close();
     user = await loginContext(browser, USER);
+    await listView(user);
     const q = await user.newPage();
     await q.goto("/apps/APP01");
     await q.getByRole("link", { name: /前回の続きから/ }).click();
@@ -589,18 +600,20 @@ async function main() {
   await step("【回帰】ヘッダーのログアウトボタンが読める（文字色と背景色が異なる）", async () => {
     for (const w of [1280, 390]) {
       const ctx = await loginContext(browser, USER, { viewport: { width: w, height: 800 } });
+      await listView(ctx);
       const p = await ctx.newPage();
       await p.goto("/apps/APP01");
-      const btn = p.locator(".topbar button", { hasText: "ログアウト" });
+      await p.locator('summary[aria-label="アカウントメニュー"]').click(); // Ver.2.1：共通ヘッダーの MY PAGE メニュー
+      const btn = p.locator(".ls-menu button", { hasText: "ログアウト" });
       const { color, bg, top } = await btn.evaluate((el) => {
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
         return { color: cs.color, bg: cs.backgroundColor, top: r.top };
       });
       expect(color !== bg && !(bg === "rgb(255, 255, 255)" && color === "rgb(255, 255, 255)"), `ログアウトが読めません（${w}px：${color} / ${bg}）`);
-      const h = await p.locator(".topbar").evaluate((el) => el.getBoundingClientRect().height);
-      expect(h <= 60 && top >= 0, `ヘッダーが崩れています（${w}px：高さ ${h}）`);
-      await p.locator(".topbar").screenshot({ path: path.join(SHOTS, `21-header-${w}.png`) });
+      const h = await p.locator(".ls-header").evaluate((el) => el.getBoundingClientRect().height);
+      expect(h <= 72 && top >= 0, `ヘッダーが崩れています（${w}px：高さ ${h}）`);
+      await p.locator(".ls-header").screenshot({ path: path.join(SHOTS, `21-header-${w}.png`) });
       await ctx.close();
     }
   });
@@ -608,6 +621,7 @@ async function main() {
   await step("iPad 縦・スマホ幅で LEVEL 画面に横はみ出しがない", async () => {
     for (const [w, h, name] of [[820, 1180, "ipad"], [390, 844, "phone"]]) {
       const ctx = await loginContext(browser, USER, { viewport: { width: w, height: h } });
+      await listView(ctx);
       const p = await ctx.newPage();
       for (const url of ["/apps/APP01", "/apps/APP01/level/2", "/apps/APP01/level/10", "/apps/APP01/discovery", "/apps/APP01/final"]) {
         await p.goto(url);

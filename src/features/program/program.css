@@ -1,0 +1,213 @@
+/*
+ * LIFE STAGE Program｜BRIGHT CINEMATIC PREMIUM（Ver.2.1 ビジュアル指示）
+ * 共通 OPENING・共通 HOME・APP01 の新しい見た目。クラスは .ls- で始める（既存の画面に影響しない）。
+ * 通常画面は白・淡青が主。金は発見・達成・装飾に限定し、金色の文字は使わない（コントラスト確保）。
+ */
+.ls-root {
+  --ls-white: #ffffff;
+  --ls-ivory: #faf8f3;
+  --ls-sky-50: #eaf4fb;
+  --ls-navy: #14263d;
+  --ls-navy-2: #23405f;
+  --ls-gold: #c5a46d;
+  --ls-gold-deep: #8a6a33; /* 文字に使う場合の濃い金（白地で AA） */
+  --ls-sky: #78b7dc;
+  --ls-sage: #91b5a4;
+  --ls-dawn: #f3d49b;
+  --ls-line: #dce5ec;
+  --ls-sub: #526477;
+  --ls-ok: #2f7d5b;
+  --ls-warn: #9a6400;
+  --ls-en: var(--ls-font-en, "Cinzel"), "Times New Roman", serif;
+  --ls-display: var(--ls-font-display, "Cormorant Garamond"), "Times New Roman", serif;
+  --ls-serif: var(--ls-font-serif, "Noto Serif JP"), "Hiragino Mincho ProN", serif;
+  --ls-sans: var(--ls-font-sans, "Noto Sans JP"), "Hiragino Sans", system-ui, sans-serif;
+  --ls-shadow: 0 1px 2px rgba(20, 38, 61, 0.05), 0 10px 30px rgba(20, 38, 61, 0.07);
+  --ls-shadow-lg: 0 2px 6px rgba(20, 38, 61, 0.06), 0 24px 60px rgba(20, 38, 61, 0.12);
+  --ls-ease: cubic-bezier(.22, .61, .36, 1);
+  font-family: var(--ls-sans);
+  color: var(--ls-navy);
+  font-size: 16px;
+  line-height: 1.75;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #f3f8fc 0%, var(--ls-white) 40%, var(--ls-ivory) 100%);
+}
+/* 新しいデザインの画面では、旧共通ヘッダーを隠し、画面側のヘッダーを使う */
+body:has(.ls-root) > .topbar { display: none; }
+body:has(.ls-root) { background: #f3f8fc; }
+.ls-root a { color: inherit; }
+.ls-root :focus-visible { outline: 3px solid var(--ls-sky); outline-offset: 2px; border-radius: 8px; }
+.ls-en { font-family: var(--ls-en); letter-spacing: 0.08em; }
+.ls-serif { font-family: var(--ls-serif); }
+.ls-sub { color: var(--ls-sub); }
+.ls-small { font-size: 14px; }
+.ls-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- ボタン ---------- */
+.ls-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid transparent; font: 700 15px/1 var(--ls-sans); letter-spacing: 0.04em; text-decoration: none; cursor: pointer; transition: transform 200ms var(--ls-ease), box-shadow 200ms var(--ls-ease), background 200ms; -webkit-tap-highlight-color: transparent; }
+.ls-btn:active { transform: scale(0.98); }
+.ls-btn.primary { background: linear-gradient(180deg, #23405f, #14263d); color: #fff; box-shadow: 0 8px 22px rgba(20, 38, 61, 0.28), inset 0 1px 0 rgba(255,255,255,0.15); }
+.ls-btn.primary:hover { box-shadow: 0 12px 30px rgba(20, 38, 61, 0.35); color: #fff; }
+.ls-btn.gold { background: linear-gradient(180deg, #ecd6a6, #d5b578 55%, #c5a46d); color: var(--ls-navy); box-shadow: 0 8px 22px rgba(197, 164, 109, 0.38), inset 0 1px 0 rgba(255,255,255,0.6); }
+.ls-btn.ghost { background: rgba(255,255,255,0.8); border-color: var(--ls-line); color: var(--ls-navy); }
+.ls-btn.ghost:hover { border-color: var(--ls-sky); }
+.ls-btn.small { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.ls-btn[disabled] { opacity: 0.55; cursor: default; }
+
+/* ---------- 地平線（空・太陽・光・山並み・雲海を重ねる） ---------- */
+.ls-horizon { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #4a95d4 0%, #a9d2f0 45%, #fbe6c2 66%, #fff4df 100%); }
+.ls-horizon > i { position: absolute; inset: 0; background-repeat: no-repeat; background-size: cover; background-position: center 62%; pointer-events: none; }
+.ls-horizon .ls-sky { background-image: image-set(url(/visuals/sky.webp) 1x); }
+.ls-horizon .ls-mountains { background-image: url(/visuals/mountains.webp); }
+.ls-horizon .ls-clouds { background-image: url(/visuals/clouds.webp); inset: 0 -4%; }
+.ls-horizon .ls-sun { inset: auto; left: 50%; top: 66%; width: min(70vmax, 1100px); aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(circle, rgba(255,253,244,1) 0 4.5%, rgba(255,240,200,0.9) 7%, rgba(255,224,160,0.45) 16%, rgba(255,236,200,0.18) 32%, rgba(255,255,255,0) 52%); }
+.ls-horizon .ls-rays { inset: auto; left: 50%; top: 66%; width: 240vmax; aspect-ratio: 1; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 0deg, rgba(255,248,226,0.22) 0deg 3deg, rgba(255,248,226,0) 3deg 14deg); -webkit-mask-image: radial-gradient(circle, #000 0 8%, rgba(0,0,0,0.5) 22%, transparent 46%); mask-image: radial-gradient(circle, #000 0 8%, rgba(0,0,0,0.5) 22%, transparent 46%); opacity: 0.8; }
+.ls-horizon .ls-veil { background: linear-gradient(180deg, rgba(255,255,255,0) 55%, rgba(255,250,242,0.55) 100%); }
+@media (max-width: 700px) {
+  .ls-horizon .ls-sky { background-image: url(/visuals/sky-sm.webp); }
+  .ls-horizon .ls-mountains { background-image: url(/visuals/mountains-sm.webp); background-size: auto 100%; background-position: center 64%; }
+  .ls-horizon .ls-clouds { background-image: url(/visuals/clouds-sm.webp); background-size: 220% auto; background-position: center 100%; }
+  .ls-horizon .ls-sky { background-size: cover; }
+}
+
+/* ---------- 光のコンパス ---------- */
+.ls-compass { display: block; filter: drop-shadow(0 0 18px rgba(255, 233, 180, 0.9)) drop-shadow(0 0 40px rgba(255, 220, 150, 0.6)); }
+
+/* ---------- OPENING ---------- */
+.ls-opening { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; color: var(--ls-navy); }
+.ls-opening .ls-night { position: absolute; inset: 0; background: linear-gradient(180deg, #1a2f55 0%, #3a4f7a 55%, #8a7d8f 100%); opacity: 0; pointer-events: none; }
+.ls-opening .ls-trail { position: absolute; left: 0; right: 0; top: 0; height: 100%; pointer-events: none; }
+.ls-opening .ls-trail path { stroke-dasharray: 1600; stroke-dashoffset: 1600; }
+.ls-op-body { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); width: 100%; max-width: 900px; margin-top: -9vh; }
+.ls-op-title { font-family: var(--ls-display); font-weight: 600; font-size: clamp(44px, 8.2vw, 104px); line-height: 1.02; letter-spacing: 0.01em; margin: 6px 0 0; color: #13284a; text-shadow: 0 2px 24px rgba(255,255,255,0.85), 0 0 2px rgba(255,255,255,0.9); }
+.ls-op-sub { font-family: var(--ls-serif); font-weight: 600; font-size: clamp(17px, 2.6vw, 28px); letter-spacing: 0.28em; margin: 6px 0 0; color: #1c3354; text-shadow: 0 1px 14px rgba(255,255,255,0.95); padding-left: 0.28em; }
+.ls-op-login { margin-top: clamp(28px, 6vh, 60px); min-width: 220px; min-height: 56px; font-size: 19px; padding: 0 34px; border-radius: 999px; border: 1px solid rgba(255, 233, 186, 0.9); color: #fff; background: linear-gradient(180deg, rgba(35, 64, 95, 0.92), rgba(20, 38, 61, 0.95)); box-shadow: 0 10px 30px rgba(20, 38, 61, 0.35), 0 0 0 0 rgba(255, 226, 160, 0.6), inset 0 1px 0 rgba(255,255,255,0.18); font-family: var(--ls-display); font-weight: 600; font-size: 24px; letter-spacing: 0.04em; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.ls-op-login:hover { box-shadow: 0 14px 34px rgba(20, 38, 61, 0.4), 0 0 26px 2px rgba(255, 226, 160, 0.7); }
+.ls-op-login .ls-arrow { transition: transform 240ms var(--ls-ease); }
+.ls-op-login:hover .ls-arrow { transform: translateX(4px); }
+.ls-op-tools { position: absolute; z-index: 3; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.ls-op-tools button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.55); backdrop-filter: blur(6px); color: var(--ls-navy); font: 600 13px var(--ls-sans); cursor: pointer; }
+.ls-op-flash { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(circle at 50% 60%, rgba(255,252,240,1) 0%, rgba(255,246,224,0.95) 30%, rgba(255,255,255,0.9) 70%); opacity: 0; }
+.ls-opening.leaving .ls-op-flash { animation: ls-flash 560ms var(--ls-ease) forwards; }
+.ls-op-wait { position: absolute; z-index: 6; left: 50%; bottom: 12vh; transform: translateX(-50%); font-size: 14px; color: var(--ls-sub); opacity: 0; transition: opacity 300ms; }
+.ls-opening.leaving .ls-op-wait { opacity: 1; transition-delay: 700ms; }
+
+/* タイムライン（提案値：0–0.5 夜明け前 → 0.5–1.2 光 → 1.2–2 朝日・雲海・軌跡 → 2–2.6 シンボル・題 → 2.6–3 副題 → 3–3.5 Login） */
+.ls-opening.play .ls-night { opacity: 0.62; animation: ls-fade-out 1.8s 0.35s var(--ls-ease) forwards; }
+.ls-opening.play .ls-sun { animation: ls-sunrise 2.2s 0.45s var(--ls-ease) both; }
+.ls-opening.play .ls-rays { animation: ls-rays-in 1.6s 1.1s var(--ls-ease) both, ls-spin 140s 2.7s linear infinite; }
+.ls-opening.play .ls-clouds { animation: ls-drift 46s 0s ease-in-out infinite alternate; }
+.ls-opening.play .ls-mountains { animation: ls-rise 2.4s 0.2s var(--ls-ease) both; }
+.ls-opening.play .ls-trail path { animation: ls-draw 1.6s 1.2s var(--ls-ease) forwards; }
+.ls-opening.play .ls-compass { animation: ls-compass 1.1s 1.9s var(--ls-ease) both; }
+.ls-opening.play .ls-op-title { animation: ls-fade-up 900ms 2.05s var(--ls-ease) both; }
+.ls-opening.play .ls-op-sub { animation: ls-fade-up 800ms 2.6s var(--ls-ease) both; }
+.ls-opening.play .ls-op-login { animation: ls-login-in 700ms 2.9s var(--ls-ease) both, ls-glow 3.6s 3.6s ease-in-out infinite; }
+.ls-opening.paused * { animation-play-state: paused !important; }
+.ls-opening:not(.play) .ls-trail path { stroke-dashoffset: 0; }
+/* Login は演出中も押せる（見えていなくても操作は止めない） */
+.ls-opening .ls-op-login { pointer-events: auto; }
+
+@keyframes ls-fade-out { to { opacity: 0; } }
+@keyframes ls-sunrise { from { transform: translate(-50%, -38%) scale(0.72); opacity: 0.35; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes ls-rays-in { from { opacity: 0; } to { opacity: 0.8; } }
+@keyframes ls-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes ls-drift { from { transform: translateX(-1.5%); } to { transform: translateX(1.5%); } }
+@keyframes ls-rise { from { transform: translateY(2.5%); } to { transform: none; } }
+@keyframes ls-draw { to { stroke-dashoffset: 0; } }
+@keyframes ls-compass { 0% { opacity: 0; transform: scale(0.4) rotate(-30deg); } 70% { opacity: 1; transform: scale(1.06) rotate(4deg); } 100% { opacity: 1; transform: none; } }
+@keyframes ls-fade-up { from { opacity: 0; transform: translateY(16px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes ls-login-in { from { opacity: 0.35; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ls-glow { 0%, 100% { box-shadow: 0 10px 30px rgba(20,38,61,0.35), 0 0 0 0 rgba(255,226,160,0); } 50% { box-shadow: 0 10px 30px rgba(20,38,61,0.35), 0 0 28px 4px rgba(255,226,160,0.75); } }
+@keyframes ls-flash { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes ls-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* HOME 等で使う OPENING の出し分け（再読み込み時だけ表示。内部遷移では表示しない） */
+.ls-opening-gate { display: none; }
+html[data-ls-opening="show"] .ls-opening-gate { display: block; }
+
+/* ---------- 共通ヘッダー ---------- */
+.ls-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); background: rgba(255,255,255,0.82); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid rgba(220, 229, 236, 0.8); }
+.ls-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-height: 44px; }
+.ls-brand b { display: block; font-family: var(--ls-display); font-weight: 700; font-size: 20px; letter-spacing: 0.04em; line-height: 1.1; }
+.ls-brand small { display: block; font-family: var(--ls-serif); font-size: 11px; letter-spacing: 0.14em; color: var(--ls-sub); }
+.ls-header nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.ls-header nav a, .ls-header nav summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--ls-navy); cursor: pointer; list-style: none; }
+.ls-header nav a:hover, .ls-header nav summary:hover { background: var(--ls-sky-50); }
+.ls-header details { position: relative; }
+.ls-header details summary::-webkit-details-marker { display: none; }
+.ls-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 240px; background: #fff; border: 1px solid var(--ls-line); border-radius: 16px; box-shadow: var(--ls-shadow-lg); padding: 8px; display: grid; }
+.ls-menu a, .ls-menu button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; color: var(--ls-navy); font: 600 14px var(--ls-sans); background: none; border: 0; cursor: pointer; text-align: left; width: 100%; }
+.ls-menu a:hover, .ls-menu button:hover { background: var(--ls-sky-50); }
+.ls-menu .ls-who { padding: 6px 12px 10px; font-size: 13px; color: var(--ls-sub); border-bottom: 1px solid var(--ls-line); margin-bottom: 6px; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .ls-header nav .ls-hide-sm { display: none; } .ls-brand small { display: none; } }
+
+/* ---------- 共通 HOME ---------- */
+.ls-page { max-width: 1180px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)) 64px; }
+.ls-hero { position: relative; overflow: hidden; border-radius: 0 0 28px 28px; min-height: clamp(300px, 46vh, 460px); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left))); display: flex; align-items: flex-start; }
+@media (min-width: 900px) { .ls-hero { margin: 20px 0 0; border-radius: 28px; } }
+.ls-hero .ls-horizon > i.ls-sun { top: 70%; }
+.ls-hero-copy { position: relative; z-index: 2; padding: clamp(24px, 5vw, 56px); max-width: 640px; }
+.ls-hero-copy .ls-eyebrow { color: #1d3a5e; }
+.ls-hero-copy h1 { font-family: var(--ls-serif); font-weight: 600; font-size: clamp(26px, 4.2vw, 44px); line-height: 1.45; margin: 6px 0 10px; text-shadow: 0 1px 18px rgba(255,255,255,0.9); }
+.ls-hero-copy p { margin: 0; color: #24405f; text-shadow: 0 1px 12px rgba(255,255,255,0.95); }
+.ls-eyebrow { font-family: var(--ls-en); font-size: 13px; letter-spacing: 0.22em; color: var(--ls-sub); margin: 0; }
+.ls-h2 { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 40px 0 16px; }
+.ls-h2 b { font-family: var(--ls-en); font-weight: 600; font-size: 22px; letter-spacing: 0.06em; }
+.ls-h2 span { font-family: var(--ls-serif); color: var(--ls-sub); font-size: 15px; }
+.ls-card { background: rgba(255,255,255,0.92); border: 1px solid rgba(220,229,236,0.9); border-radius: 22px; box-shadow: var(--ls-shadow); padding: clamp(18px, 3vw, 28px); }
+.ls-glass { background: rgba(255,255,255,0.78); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,0.85); }
+.ls-home-top { position: relative; z-index: 3; display: grid; gap: 16px; margin-top: -72px; padding: 0 clamp(0px, 2vw, 24px); }
+@media (min-width: 900px) { .ls-home-top { grid-template-columns: 1.25fr 1fr; margin-top: -96px; } }
+.ls-continue { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.ls-continue h3 { font-family: var(--ls-serif); font-size: 20px; margin: 2px 0 4px; line-height: 1.5; }
+.ls-ring { --p: 0; --size: 96px; width: var(--size); height: var(--size); border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--ls-gold) calc(var(--p) * 1%), #e9eef3 0); position: relative; flex: none; }
+.ls-ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
+.ls-ring span { position: relative; font-family: var(--ls-en); font-weight: 700; font-size: 22px; }
+.ls-ring small { font-size: 12px; }
+.ls-ring.unknown { background: #e9eef3; }
+.ls-journey-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ls-journey-list li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--ls-line); font-size: 14px; }
+.ls-journey-list li:last-child { border-bottom: 0; }
+.ls-journey-list b { font-family: var(--ls-en); letter-spacing: 0.06em; }
+.ls-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--ls-sky-50); color: var(--ls-navy-2); white-space: nowrap; }
+.ls-pill.done { background: #e7f2ec; color: var(--ls-ok); }
+.ls-pill.doing { background: #fdf2dc; color: #7a5a1c; }
+.ls-pill.none { background: #f1f4f7; color: var(--ls-sub); }
+.ls-apps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.ls-app { position: relative; display: flex; flex-direction: column; text-decoration: none; border-radius: 22px; overflow: hidden; background: #fff; border: 1px solid var(--ls-line); box-shadow: var(--ls-shadow); transition: transform 260ms var(--ls-ease), box-shadow 260ms var(--ls-ease); min-height: 100%; }
+a.ls-app:hover { transform: translateY(-4px); box-shadow: var(--ls-shadow-lg); }
+.ls-app.current { border-color: var(--ls-gold); box-shadow: 0 0 0 2px rgba(197,164,109,0.5), var(--ls-shadow-lg); }
+.ls-app .ls-art { aspect-ratio: 16 / 10; display: block; width: 100%; height: auto; }
+.ls-app .ls-app-body { padding: 14px 18px 18px; display: grid; gap: 4px; }
+.ls-app .ls-code { font-family: var(--ls-en); font-weight: 700; font-size: 20px; letter-spacing: 0.06em; }
+.ls-app .ls-name { font-family: var(--ls-en); font-size: 13px; letter-spacing: 0.08em; color: var(--ls-sub); }
+.ls-app .ls-ja { font-family: var(--ls-serif); font-size: 15px; }
+.ls-app .ls-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.ls-app .ls-go { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ls-navy); color: #fff; }
+.ls-app.off { opacity: 0.72; }
+.ls-app.off .ls-art { filter: saturate(0.5); }
+.ls-mini-apps { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.ls-mini { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--ls-line); text-decoration: none; min-height: 64px; }
+.ls-mini b { font-family: var(--ls-en); letter-spacing: 0.06em; }
+.ls-settings details { border-bottom: 1px solid var(--ls-line); }
+.ls-settings details:last-child { border-bottom: 0; }
+.ls-settings summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; font-weight: 700; list-style: none; }
+.ls-settings summary::-webkit-details-marker { display: none; }
+.ls-settings summary::after { content: "＋"; color: var(--ls-sub); }
+.ls-settings details[open] summary::after { content: "－"; }
+.ls-settings .ls-panel { padding: 0 0 18px; }
+.ls-settings table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ls-settings th, .ls-settings td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--ls-line); }
+.ls-table-wrap { overflow-x: auto; }
+.ls-notice { padding: 12px 16px; border-radius: 14px; background: var(--ls-sky-50); margin: 12px 0; font-size: 15px; }
+.ls-notice.ok { background: #e7f2ec; }
+.ls-notice.error { background: #fdecea; }
+.ls-fade-in { animation: ls-in 420ms var(--ls-ease) both; }
+
+/* ---------- 動きを減らす（OS 設定・アプリ内の演出 OFF） ---------- */
+.ls-still *, .ls-still *::before, .ls-still *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ls-root *, .ls-root *::before, .ls-root *::after, .ls-opening *, .ls-opening *::before, .ls-opening *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+@media print { .ls-header, .ls-no-print { display: none !important; } .ls-root { background: #fff; } }

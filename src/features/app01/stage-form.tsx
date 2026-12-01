@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { messageFor } from "@/lib/errors";
 import { confirmStage, saveDraft } from "@/app/apps/APP01/actions";
 import { COPY } from "./copy";
+import { VIEW_COOKIE } from "./view-pref";
 import { VisionChatGptGuide } from "./vision-guide";
 import { ReviewPromptPanel } from "@/components/review-prompt-panel";
 import { stageHasSensitive, stageReviewPrompt } from "./review";
@@ -12,6 +13,8 @@ import type { StageDef, StageInput } from "./stages";
 import { BUDGET_ASSUMPTION, budgetSummary, hasAnyAnswer, visionImages, yenText, type Answers, type StageState, type VisionImage } from "./logic";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
+
+
 
 export function StageForm(props: {
   stage: StageDef;
@@ -21,6 +24,8 @@ export function StageForm(props: {
   imageUrls: Record<string, string>;
   desires: string[];
   report?: { level: number; message: string }[];
+  /** 一覧表示で開く（本人が以前に選んだ表示） */
+  listView?: boolean;
 }) {
   const { stage } = props;
   const router = useRouter();
@@ -28,6 +33,12 @@ export function StageForm(props: {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [error, setError] = useState<{ code: string; missing?: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [oneByOne, setOne] = useState(props.listView !== true);
+  const setOneByOne = (one: boolean) => {
+    setOne(one);
+    document.cookie = `${VIEW_COOKIE}=${one ? "one" : "list"}; path=/apps/APP01; max-age=31536000; samesite=lax`;
+  };
+  const [qi, setQi] = useState(0);
   const dirty = useRef(false);
   const latest = useRef(answers);
 
@@ -99,16 +110,13 @@ export function StageForm(props: {
   }
 
   const err = error ? messageFor(error.code) : null;
-
-  return (
-    <div>
-      <p className="muted small">{COPY.typing}</p>
-
-      {stage.no === 3 ? (
-        <VisionBoard answers={answers} set={set} userId={props.userId} imageUrls={props.imageUrls} desires={props.desires} />
-      ) : (
-        stage.questions.map((q) => (
-          <div key={q.no} className="card app01-question">
+  // Ver.2.1：入力は 1 問ずつ（進捗・戻る・保存状態・次へ）。一覧表示にも切り替えられる。保存処理は共通
+  const go = (i: number) => {
+    setQi(Math.max(0, Math.min(stage.questions.length - 1, i)));
+    if (dirty.current) void persist(latest.current);
+  };
+  const renderQuestion = (q: StageDef["questions"][number]) => (
+<div key={q.no} className="card app01-question">
             <label className="q-label">
               <span className="q-no">{q.no}</span>
               {q.label}
@@ -120,7 +128,45 @@ export function StageForm(props: {
               ))}
             </div>
           </div>
-        ))
+  );
+
+  return (
+    <div>
+      <p className="muted small">{COPY.typing}</p>
+
+      {stage.no === 3 ? (
+        <VisionBoard answers={answers} set={set} userId={props.userId} imageUrls={props.imageUrls} desires={props.desires} />
+      ) : (
+        oneByOne ? (
+          <section className="a1-stepper" aria-label={`設問 ${qi + 1} / ${stage.questions.length}`}>
+            <div className="a1-qhead">
+              <span className="ls-small ls-sub">設問 {qi + 1} / {stage.questions.length}</span>
+              <span className={`a1-saved${saveState === "saved" ? " ok" : saveState === "error" ? " err" : ""}`} role="status">
+                {saveState === "saving" ? "保存中…" : saveState === "saved" ? `✓ ${COPY.saved}` : saveState === "error" ? "保存できませんでした" : "自動保存"}
+              </span>
+            </div>
+            <div className="a1-bar" aria-hidden="true" style={{ marginBottom: 18 }}><i style={{ width: `${((qi + 1) / stage.questions.length) * 100}%` }} /></div>
+            <div key={qi} className="a1-qanim">{renderQuestion(stage.questions[qi])}</div>
+            <div className="a1-qnav">
+              <button type="button" className="ls-btn ghost" onClick={() => go(qi - 1)} disabled={qi === 0}>← 戻る</button>
+              <div className="a1-dots" role="tablist" aria-label="設問へ移動">
+                {stage.questions.map((q, i) => (
+                  <button key={q.no} type="button" aria-current={i === qi ? "step" : undefined} className={q.inputs.some((inp) => hasValue(answers[inp.key])) ? "filled" : undefined}
+                    onClick={() => go(i)} aria-label={`設問 ${q.no}${q.inputs.some((inp) => hasValue(answers[inp.key])) ? "（入力あり）" : ""}`}>{q.no}</button>
+                ))}
+              </div>
+              {qi < stage.questions.length - 1
+                ? <button type="button" className="ls-btn primary" onClick={() => go(qi + 1)} data-testid="a1-next-q">次へ進む →</button>
+                : <button type="button" className="ls-btn gold" onClick={() => document.getElementById("a1-confirm")?.scrollIntoView({ behavior: "smooth", block: "center" })}>確定へ ↓</button>}
+            </div>
+            <button type="button" className="a1-toggle" onClick={() => setOneByOne(false)}>すべての設問を一覧で表示する</button>
+          </section>
+        ) : (
+          <>
+            <button type="button" className="a1-toggle" onClick={() => setOneByOne(true)}>1問ずつ表示する</button>
+            {stage.questions.map((q) => renderQuestion(q))}
+          </>
+        )
       )}
 
       {stage.no === 2 ? <BudgetPanel answers={answers} /> : null}
@@ -145,7 +191,7 @@ export function StageForm(props: {
           {saveState === "saving" ? "保存中…" : saveState === "saved" ? COPY.saved : saveState === "error" ? COPY.saveFailed : ""}
         </span>
         {saveState === "error" ? <button type="button" className="btn small ghost" onClick={() => void persist(latest.current)}>再試行</button> : null}
-        <button type="button" className="btn gold" disabled={busy} onClick={onConfirm}>
+        <button type="button" id="a1-confirm" className="btn gold" disabled={busy} onClick={onConfirm}>
           {busy ? "処理中…" : stage.no === 10 ? COPY.finalize : COPY.confirmCta}
         </button>
         {err ? (
@@ -159,6 +205,8 @@ export function StageForm(props: {
     </div>
   );
 }
+
+const hasValue = (v: unknown) => (Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim() !== "" : v !== undefined && v !== null);
 
 function Field({ input, value, onChange }: { input: StageInput; value: unknown; onChange: (v: unknown) => void }) {
   const v = typeof value === "string" ? value : "";

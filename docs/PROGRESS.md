@@ -1,5 +1,12 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-01 (14) Ver.2.1 APP01 統合改修：現行監査と試作（D-66〜D-70・本番未反映）
+- 資料：引き継ぎパッケージ v2.1（md 4・PDF 4・画像 3）を確認。差分・未決事項は `docs/v21/GAP_AUDIT.md`、移行・復旧計画は `docs/v21/MIGRATION_PLAN.md`。
+- 設問 70 問を自動照合：差異 2 件（L01-02「体験／経験」、L07-02 の中黒）。変更せず承認待ち。
+- 試作（ブランチ `app01-v21`、DB 変更なし）：OPENING・Login→HOME・共通 HOME・APP01 HOME・10 LEVEL ロードマップ・1問ずつのワーク画面・VICTORY・BOOK・成果物 4 種（ビジョンボード・未来家計簿・未来年表・人生設計書）。`docs/v21/PROTOTYPE.md`。
+- 検証：単体＋DB 205、E2E v21 13/13、APP01 回帰 34/34、他アプリの回帰（`docs/v21/TEST_RESULTS.md`）。iPhone・iPad・PC のスクリーンショットと画面録画を作成。
+- 未着手：7 工程の教育フロー・理解度・READY・APP00 参照の設問連携・AI 出力契約・共通成長・LIFE STATEMENT／DECISION PRINCIPLES／PRESENTATION・最終演出（いずれも原文・承認が必要）。
+
 ## 2026-12-01 (13) APP00 SELF DISCOVERY（D-61〜D-65）
 - 仕様：構想設計仕様書 Ver.1.0・ビジュアル指示書 Ver.1.0（原案：開発仕様書 40p・構想書 25p）。詳細は `docs/app00/`。
 - DB：migration 0019 `20261201000100_app00_self_discovery.sql`（11テーブル・`a0_*` RPC・APP00→APP01 経路）。開発 DB に適用し RLS・権限を確認。
