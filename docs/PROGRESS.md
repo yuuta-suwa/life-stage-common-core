@@ -5,6 +5,7 @@
 - 設問 70 問を自動照合：差異 2 件（L01-02「体験／経験」、L07-02 の中黒）。変更せず承認待ち。
 - 試作（ブランチ `app01-v21`、DB 変更なし）：OPENING・Login→HOME・共通 HOME・APP01 HOME・10 LEVEL ロードマップ・1問ずつのワーク画面・VICTORY・BOOK・成果物 4 種（ビジョンボード・未来家計簿・未来年表・人生設計書）。`docs/v21/PROTOTYPE.md`。
 - 検証：単体＋DB 205、E2E v21 13/13、APP01 回帰 34/34、他アプリの回帰（`docs/v21/TEST_RESULTS.md`）。iPhone・iPad・PC のスクリーンショットと画面録画を作成。
+- 本番反映（発注者指示 2026-12-01）：`app01-v21` を main に統合（DB 変更なし）。本番で OPENING 表示・Login → Google 認証（戻り先 /account）・未ログイン時の各画面のログイン誘導・背景素材の配信を確認。本番のランタイムエラーなし。
 - 未着手：7 工程の教育フロー・理解度・READY・APP00 参照の設問連携・AI 出力契約・共通成長・LIFE STATEMENT／DECISION PRINCIPLES／PRESENTATION・最終演出（いずれも原文・承認が必要）。
 
 ## 2026-12-01 (13) APP00 SELF DISCOVERY（D-61〜D-65）
