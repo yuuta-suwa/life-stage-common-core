@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Horizon } from "./horizon";
-import { Compass } from "./compass";
+import "./opening-v4.css";
 
 const MOTION_KEY = "ls-motion";
 const MOTION_EVENT = "ls-motion-change";
+const SEEN_KEY = "ls-encounter-seen";
 function readStill() {
   try { return localStorage.getItem(MOTION_KEY) === "off"; } catch { return false; }
+}
+function readReduced() {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 function subscribeStill(cb: () => void) {
   window.addEventListener(MOTION_EVENT, cb);
@@ -15,35 +18,93 @@ function subscribeStill(cb: () => void) {
   return () => { window.removeEventListener(MOTION_EVENT, cb); window.removeEventListener("storage", cb); };
 }
 export const PASS_KEY = "ls-opening-pass";
+/** Google から戻った直後に、扉の演出の続きを HOME 側で 1 回だけ再生するための印 */
+export const ARRIVE_PREFIX = "e:";
+
+/** 発注者提供の絵コンテ（Ver.4.0）9 コマのうち 0〜7（8 は HOME の参考図のため使わない） */
+const FRAMES = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `/v4/f${i}.webp`);
+const LAST = FRAMES.length - 1;
+/** 1 コマの表示時間（ms）。完全版 約 6 秒／短縮版 約 3 秒 */
+const TIMING = { full: { first: 550, each: 820, end: 650 }, short: { first: 300, each: 400, end: 450 } };
 
 /**
- * 共通 OPENING（Ver.2.1 02_COMMON_HOME_OPENING）。
- * - Login は最初から操作できる（演出の途中でも押せる）。押すと 0.5 秒ほど光が満ち、実際の処理に合わせて遷移する。
- * - ログイン済み（有効なセッション）は再認証しない。未ログインは既存の Google 認証へ。
- * - 動きを減らす設定（OS）・演出 OFF（この画面のボタン）・タブが隠れている間は演出を止める。音は鳴らさない。
+ * 共通 OPENING（Ver.4.0 THE ENCOUNTER WITH YOUR TRUE SELF）。
+ * - 待機：コマ 0（扉の前に立つ自分）。Login は画像の上に重ねた本物のボタンで、読み込み前から押せる。
+ * - Login 後：有効なセッション＋利用可能（active）のときだけ、コマ 1→7 を重ねて再生し HOME へ。
+ *   未ログインはコマ 1（決意）だけ見せて既存の Google 認証へ。戻った HOME でコマ 2 から 1 回だけ再生する。
+ * - 演出 OFF・OS の「視差効果を減らす」では再生しない。スキップ可。タブが隠れている間は止める。音は鳴らさない。
  */
-export function Opening({ mode, authed, dest, googleAction, onDone }: {
+export function Opening({ mode, authed, dest, googleAction, onDone, arrive = false }: {
   mode: "page" | "gate";
-  /** 有効なセッションがある（再認証しない） */
   authed: boolean;
-  /** ログイン後の行き先（ログイン済みの場合の遷移先） */
   dest: string;
-  /** 未ログイン時に呼ぶ既存の Google 認証（server action） */
   googleAction: (f: FormData) => Promise<void>;
   onDone?: () => void;
+  /** Google 認証から戻った直後（コマ 2 から自動再生） */
+  arrive?: boolean;
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
+  const timers = useRef<number[]>([]);
+  const finished = useRef(false);
+  const first = useRef<HTMLImageElement>(null);
+  const [step, setStep] = useState(arrive ? 1 : 0);
   const [leaving, setLeaving] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [imgOk, setImgOk] = useState(true);
+  const kind = useRef<"full" | "short">("full");
   const still = useSyncExternalStore(subscribeStill, readStill, () => false);
   const [paused, setPaused] = useState(false);
+  const playing = step > 0 && !ending;
+
+  const clear = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
+  const later = (ms: number, fn: () => void) => { timers.current.push(window.setTimeout(fn, ms)); };
+
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    clear();
+    setEnding(true);
+    try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch { /* 無視 */ }
+    const wait = still || readReduced() ? 60 : TIMING[kind.current].end;
+    later(wait, () => {
+      if (mode === "gate") onDone?.();
+      else router.push(dest);
+    });
+  };
+
+  /** コマ from〜7 を順に再生して finish */
+  const run = (from: number, k: "full" | "short") => {
+    const t = TIMING[k];
+    let at = 0;
+    for (let i = from; i <= LAST; i++) {
+      const idx = i;
+      later(at, () => setStep(idx));
+      at += idx === 1 ? t.first : t.each;
+    }
+    later(at, finish);
+  };
 
   useEffect(() => {
+    // 読み込み前（ハイドレーション前）に画像が失敗していた場合も、HTML の文字とボタンに切り替える
+    const im = first.current;
+    if (im && im.complete && im.naturalWidth === 0) setImgOk(false);
     const onVis = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", onVis);
     if (mode === "page") router.prefetch(dest);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [mode, dest, router]);
+    // 待機画面の表示後に、演出のコマを先読みする（Login の操作は待たせない）
+    const pre = window.setTimeout(() => FRAMES.slice(1).forEach((src) => { const im = new Image(); im.src = src; }), 300);
+    let seen = 0;
+    try { seen = Number(localStorage.getItem(SEEN_KEY) ?? 0); } catch { /* 無視 */ }
+    const k = Date.now() - seen < 24 * 3600 * 1000 ? "short" : "full"; // 同じ日の 2 回目以降は短縮版
+    kind.current = k;
+    if (arrive) {
+      if (readStill() || readReduced()) finish();
+      else run(2, k);
+    }
+    return () => { document.removeEventListener("visibilitychange", onVis); window.clearTimeout(pre); clear(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleMotion = () => {
     try { localStorage.setItem(MOTION_KEY, still ? "on" : "off"); } catch { /* 端末保存が使えない場合は変更しない */ }
@@ -51,52 +112,53 @@ export function Opening({ mode, authed, dest, googleAction, onDone }: {
   };
 
   const login = () => {
-    if (leaving) return;
+    if (leaving) return; // 連打防止
     setLeaving(true);
-    const wait = still ? 80 : 480;
+    const calm = still || readReduced();
+    // 利用権限がない（/status へ案内）場合は扉の演出を出さない
+    if (authed && dest !== "/account") { router.push(dest); return; }
     if (authed) {
-      window.setTimeout(() => {
-        if (mode === "gate") onDone?.();
-        else router.push(dest);
-      }, wait);
+      if (calm) finish();
+      else run(1, kind.current);
       return;
     }
-    // Google から戻ったとき、もう一度 OPENING を出さない（二重表示の防止）
-    try { sessionStorage.setItem(PASS_KEY, String(Date.now())); } catch { /* 無視 */ }
-    window.setTimeout(() => form.current?.requestSubmit(), wait);
+    // 未ログイン：決意のコマだけ見せて既存の Google 認証へ。戻った HOME で続きを 1 回だけ再生する
+    try { sessionStorage.setItem(PASS_KEY, (calm ? "" : ARRIVE_PREFIX) + String(Date.now())); } catch { /* 無視 */ }
+    if (!calm) setStep(1);
+    later(calm ? 60 : TIMING[kind.current].first, () => form.current?.requestSubmit());
   };
 
+  const cls = ["ls-v4", still ? "ls-still" : "", paused ? "paused" : "", playing ? "playing" : "", ending ? "ending" : "", imgOk ? "" : "noimg", step === 0 ? "idle" : ""].filter(Boolean).join(" ");
+  const status = leaving && !authed ? "Google のログイン画面に移動しています…" : ending ? "HOME を開いています…" : "";
+
   return (
-    <div className={`ls-opening${still ? " ls-still" : " play"}${paused ? " paused" : ""}${leaving ? " leaving" : ""}`}
-      role="dialog" aria-modal={mode === "gate" ? true : undefined} aria-labelledby="ls-op-title" data-testid="ls-opening">
-      <Horizon />
-      <div className="ls-night" />
-      <svg className="ls-trail" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="ls-trail-g" x1="0" x2="1">
-            <stop offset="0" stopColor="#fff6dc" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#fff1c8" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#ffe7ae" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M-20 600 C 200 560, 360 470, 500 395 C 640 470, 800 560, 1020 600" fill="none" stroke="url(#ls-trail-g)" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
-      </svg>
-      <div className="ls-op-body">
-        <Compass size={132} />
-        <h1 className="ls-op-title" id="ls-op-title">LIFE STAGE Program</h1>
-        <p className="ls-op-sub">人生創造&amp;経営プログラム</p>
+    <div className={cls} role="dialog" aria-modal={mode === "gate" ? true : undefined} aria-labelledby="ls-op-title" data-testid="ls-opening" data-step={step}>
+      <div className="ls-v4-back" aria-hidden="true" />
+      <div className="ls-v4-stage">
+        {FRAMES.map((src, i) => (
+          // 演出のコマ（装飾）。文字は下の HTML でも提供する
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={src} src={src} alt="" aria-hidden="true" className={`ls-v4-f${i === step ? " on" : ""}${i < step ? " past" : ""}`}
+            loading={i === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={i === 0 ? "high" : "low"} draggable={false}
+            ref={i === 0 ? first : undefined} onError={i === 0 ? () => setImgOk(false) : undefined} />
+        ))}
+        <div className="ls-v4-text">
+          <h1 className="ls-op-title" id="ls-op-title">LIFE STAGE Program</h1>
+          <p className="ls-op-sub">人生創造&amp;経営プログラム</p>
+        </div>
         <form ref={form} action={googleAction}>
           <input type="hidden" name="next" value={dest} />
-          <button type="button" className="ls-op-login" onClick={login} disabled={leaving} data-testid="ls-login">
-            Login <span className="ls-arrow" aria-hidden="true">→</span>
+          <button type="button" className="ls-v4-login" onClick={login} disabled={leaving} data-testid="ls-login" aria-label="Login">
+            <span className="ls-v4-label">Login <span aria-hidden="true">→</span></span>
           </button>
         </form>
       </div>
       <div className="ls-op-tools">
-        <button type="button" onClick={toggleMotion} aria-pressed={still}>{still ? "演出 ON" : "演出 OFF"}</button>
+        {playing ? <button type="button" onClick={finish} data-testid="ls-skip">スキップ</button> : null}
+        {!leaving ? <button type="button" onClick={toggleMotion} aria-pressed={still}>{still ? "演出 ON" : "演出 OFF"}</button> : null}
       </div>
-      <div className="ls-op-flash" />
-      <p className="ls-op-wait" role="status">{leaving ? (authed ? "HOME を開いています…" : "Google のログイン画面に移動しています…") : ""}</p>
+      <div className="ls-v4-veil" aria-hidden="true" />
+      <p className="ls-op-wait" role="status">{status}</p>
     </div>
   );
 }

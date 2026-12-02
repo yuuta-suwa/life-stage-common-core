@@ -1,0 +1,64 @@
+/* ===== Ver.4.0 OPENING（発注者提供の絵コンテ画像を使用） =====
+   画像（553×309 を 2 倍に拡大した WebP）は文字・ボタン入り。ボタンの位置に本物の Login ボタンを重ねる。
+   構図：横長は画面いっぱい（左右は最大 10% まで切り落とし、上下は切らない）。縦長は 1.35 倍にして左右を切り、
+   タイトル・人物・Login が収まる範囲を中央に。余白はぼかした同じ画像で埋める（黒や白の帯を出さない）。 */
+.ls-v4 { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #eaf3fb; color: var(--ls-navy, #14263d); }
+.ls-v4-back { position: absolute; inset: -40px; background: url(/v4/f0.webp) center / cover no-repeat; filter: blur(28px) saturate(1.1); opacity: 0.9; transform: scale(1.08); }
+.ls-v4-stage { --w: min(max(100vw, 179vh), 197vh); position: absolute; left: 50%; top: 50%; width: var(--w); aspect-ratio: 553 / 309; transform: translate(-50%, -50%); }
+@supports (height: 100dvh) { .ls-v4-stage { --w: min(max(100vw, 179dvh), 197dvh); } }
+@media (max-aspect-ratio: 1 / 1) {
+  /* 縦長：画像を 1.5 倍にして中央を使い、上下は天井・床の色へ自然につなぐ（ぼかした文字の影を出さない） */
+  .ls-v4 { background: linear-gradient(180deg, #e4edf6 0%, #f3f6fa 34%, #f1f4f8 66%, #dfe7f0 100%); }
+  .ls-v4-back { display: none; }
+  .ls-v4-stage { --w: 150vw; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%); }
+}
+.ls-v4-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 520ms ease; user-select: none; -webkit-user-drag: none; }
+.ls-v4-stage > img.on { opacity: 1; }
+.ls-v4-stage > img.past { opacity: 1; transition-delay: 520ms; }
+
+/* 待機中：ゆっくりした呼吸（大きく動かさない） */
+.ls-v4.idle .ls-v4-stage > img.on { animation: ls-v4-breathe 14s ease-in-out infinite alternate; transform-origin: 52% 60%; }
+@keyframes ls-v4-breathe { from { transform: scale(1); } to { transform: scale(1.025); } }
+/* 再生中：各コマに少しずつ寄っていくカメラ */
+.ls-v4.playing .ls-v4-stage > img.on { animation: ls-v4-push 1.3s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 55%; }
+@keyframes ls-v4-push { from { transform: scale(1.0); } to { transform: scale(1.045); } }
+
+/* 文字（画像に描かれているため、画像が表示できているときは読み上げ用にのみ残す） */
+.ls-v4-text { position: absolute; left: 0; right: 0; top: 18%; text-align: center; clip-path: inset(50%); height: 1px; overflow: hidden; }
+.ls-v4.noimg .ls-v4-text { clip-path: none; height: auto; overflow: visible; }
+.ls-v4 .ls-op-title { font-family: var(--ls-display); font-weight: 600; font-size: clamp(30px, 6vw, 72px); line-height: 1.05; margin: 0; color: #14263d; }
+.ls-v4 .ls-op-sub { font-family: var(--ls-serif); font-weight: 600; font-size: clamp(14px, 2vw, 22px); letter-spacing: 0.24em; margin: 8px 0 0; color: #14263d; }
+
+/* Login：画像の金色のボタンの位置に重ねる本物のボタン（押せる範囲は画像のボタンより少し大きめ） */
+.ls-v4-login { position: absolute; left: 31.6%; top: 76.6%; width: 37.6%; height: 17.4%; min-height: 44px; border-radius: 999px; border: 0; padding: 0; background: transparent; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.ls-v4-login .ls-v4-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ls-v4-login:focus-visible { outline: 3px solid #14263d; outline-offset: 3px; }
+.ls-v4-login::before { content: ""; position: absolute; inset: 6% 4%; border-radius: 999px; box-shadow: 0 0 0 0 rgba(243, 212, 155, 0); animation: ls-v4-glow 3.4s ease-in-out infinite; }
+.ls-v4-login::after { content: ""; position: absolute; inset: 8% 5%; border-radius: 999px; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.75) 48%, rgba(255, 247, 226, 0.4) 54%, transparent 70%) no-repeat; background-size: 220% 100%; background-position: 160% 0; mix-blend-mode: screen; animation: ls-v4-sweep 4.2s 1.2s ease-in-out infinite; }
+.ls-v4-login:hover::before { box-shadow: 0 0 26px 6px rgba(243, 212, 155, 0.8); animation: none; }
+.ls-v4-login:active { transform: scale(0.985); }
+.ls-v4:not(.idle) .ls-v4-login::after, .ls-v4:not(.idle) .ls-v4-login::before { animation: none; opacity: 0; }
+.ls-v4:not(.idle) .ls-v4-login { pointer-events: none; }
+@keyframes ls-v4-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(243, 212, 155, 0); } 50% { box-shadow: 0 0 22px 4px rgba(243, 212, 155, 0.7); } }
+@keyframes ls-v4-sweep { 0% { background-position: 160% 0; } 45%, 100% { background-position: -60% 0; } }
+/* 画像が読み込めないときは、HTML の文字とボタンで表示する */
+.ls-v4.noimg .ls-v4-login { background: linear-gradient(180deg, #fbf1dc, #e9cf98); border: 1px solid #c5a46d; box-shadow: 0 8px 24px rgba(20, 38, 61, 0.18); }
+.ls-v4.noimg .ls-v4-label { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ls-display); font-weight: 600; font-size: clamp(18px, 2.4vw, 28px); color: #14263d; }
+
+/* 道具（スキップ・演出 OFF） */
+.ls-v4 .ls-op-tools { position: absolute; z-index: 3; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.ls-v4 .ls-op-tools button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #14263d; font: 600 13px var(--ls-sans, sans-serif); cursor: pointer; }
+
+/* 終わり：暗くせず、明るいアイボリーのもやを 0.6 秒かけて重ねて HOME へ（急な白い点滅にしない） */
+.ls-v4-veil { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 55%, rgba(255, 252, 244, 0.96), rgba(250, 247, 240, 0.92)); opacity: 0; transition: opacity 600ms ease; }
+.ls-v4.ending .ls-v4-veil { opacity: 1; }
+.ls-v4 .ls-op-wait { position: absolute; z-index: 5; left: 50%; bottom: 8vh; transform: translateX(-50%); margin: 0; font-size: 14px; color: #4a5a70; opacity: 0; transition: opacity 300ms; white-space: nowrap; }
+.ls-v4.ending .ls-op-wait, .ls-v4 .ls-op-wait:not(:empty) { opacity: 1; transition-delay: 700ms; }
+
+.ls-v4.paused * { animation-play-state: paused !important; }
+
+/* HOME での出し分け：再読み込み時（show）と Google から戻った直後（arrive）だけ表示 */
+html[data-ls-opening="arrive"] .ls-opening-gate { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .ls-v4 *, .ls-v4 *::before, .ls-v4 *::after { animation: none !important; transition-duration: 0.001ms !important; }
+}
