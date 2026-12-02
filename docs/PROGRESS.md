@@ -1,5 +1,11 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-02 (15) Ver.4.0 ログイン画面（THE ENCOUNTER WITH YOUR TRUE SELF）・本番反映
+- 発注者提供の絵コンテ GIF（9 コマ）のコマ 0〜7 で OPENING と Login→HOME の演出（約 6 秒・短縮版 約 3 秒・スキップ）。画像のボタン位置に本物の Login を重ねる。自作 3D 案は品質不足のため不採用。
+- 認証・権限の判定は既存のまま。未ログインは Google 認証後に HOME で続きを 1 回だけ再生、権限なしは演出なしで /status。DB 変更なし。
+- 検証：E2E v4 17/17、回帰（v21・APP01・APP00・SELF_VALUE・app-links・review-prompt・in-app-browser・admins）全件、単体＋DB 205。詳細 `docs/v4/LOGIN_V4.md`。
+- 未検証：iPhone Safari 実機、本物の Google アカウントでの往復。課題：元画像が 553×309 のため大画面でややぼやける（高解像度版で差し替え可）、HOME 上部は Ver.2.1 の山の絵のまま。
+
 ## 2026-12-01 (14) Ver.2.1 APP01 統合改修：現行監査と試作（D-66〜D-70・本番未反映）
 - 資料：引き継ぎパッケージ v2.1（md 4・PDF 4・画像 3）を確認。差分・未決事項は `docs/v21/GAP_AUDIT.md`、移行・復旧計画は `docs/v21/MIGRATION_PLAN.md`。
 - 設問 70 問を自動照合：差異 2 件（L01-02「体験／経験」、L07-02 の中黒）。変更せず承認待ち。
