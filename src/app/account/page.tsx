@@ -3,7 +3,7 @@ import { CopyButton } from "@/components/copy-button";
 import { signInWithGoogle } from "@/app/auth/actions";
 import { programFonts } from "@/features/program/fonts";
 import { ProgramHeader } from "@/features/program/header";
-import { Horizon } from "@/features/program/horizon";
+import { Lobby } from "@/features/program/lobby";
 import { OpeningGate } from "@/features/program/opening-gate";
 import { APP_ART, AppArt } from "@/features/program/app-art";
 import { loadJourney, progressPercent, type AppProgress } from "@/features/program/journey";
@@ -42,7 +42,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <ProgramHeader access={access} />
       <main className="ls-page">
         <section className="ls-hero" aria-label="LIFE STAGE Program">
-          <Horizon />
+          <Lobby />
           <div className="ls-hero-copy ls-fade-in">
             <p className="ls-eyebrow">WELCOME TO LIFE STAGE Program</p>
             <p className="ls-serif" style={{ margin: "10px 0 0", fontSize: 18 }}>{name ? `ようこそ、${name} さん。` : "ようこそ。"}</p>

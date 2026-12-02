@@ -23,27 +23,42 @@
 .ls-v4.playing .ls-v4-stage > img.on { animation: ls-v4-push 1.3s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 55%; }
 @keyframes ls-v4-push { from { transform: scale(1.0); } to { transform: scale(1.045); } }
 
-/* 文字（画像に描かれているため、画像が表示できているときは読み上げ用にのみ残す） */
-.ls-v4-text { position: absolute; left: 0; right: 0; top: 18%; text-align: center; clip-path: inset(50%); height: 1px; overflow: hidden; }
-.ls-v4.noimg .ls-v4-text { clip-path: none; height: auto; overflow: visible; }
-.ls-v4 .ls-op-title { font-family: var(--ls-display); font-weight: 600; font-size: clamp(30px, 6vw, 72px); line-height: 1.05; margin: 0; color: #14263d; }
-.ls-v4 .ls-op-sub { font-family: var(--ls-serif); font-weight: 600; font-size: clamp(14px, 2vw, 22px); letter-spacing: 0.24em; margin: 8px 0 0; color: #14263d; }
+/* 紋章・タイトル・Login（画像からは消してあり、HTML／SVG で描く＝どの画面でも鮮明）。
+   位置と大きさは画像（553×309）の座標に合わせ、ステージ幅に対する比率（cqw）で指定する */
+.ls-v4-stage { container-type: inline-size; }
+.ls-v4-text { position: absolute; inset: 0; text-align: center; pointer-events: none; transition: opacity 420ms ease; }
+.ls-v4-emblem { position: absolute; left: 51.36%; top: 12.9%; width: 11.6cqw; height: 11.6cqw; transform: translate(-50%, -50%); filter: drop-shadow(0 0 0.8cqw rgba(255, 236, 190, 0.9)); }
+.ls-v4 .ls-op-title { position: absolute; left: 51.36%; top: 23.8%; transform: translateX(-50%); white-space: nowrap; margin: 0; font-family: var(--ls-display); font-weight: 700; font-size: 6.1cqw; line-height: 1; letter-spacing: 0.002em; color: #13234a; text-shadow: 0 0 1.2cqw rgba(255, 255, 255, 0.95), 0 0 0.25cqw rgba(255, 255, 255, 0.9); }
+.ls-v4 .ls-op-sub { position: absolute; left: 51.36%; top: 34.8%; transform: translateX(-50%); width: 54.6cqw; display: flex; align-items: center; justify-content: center; gap: 1.6cqw; white-space: nowrap; margin: 0; font-family: var(--ls-serif); font-weight: 600; font-size: 2.9cqw; line-height: 1; letter-spacing: 0.08em; color: #13234a; text-shadow: 0 0 0.9cqw rgba(255, 255, 255, 0.95); }
+.ls-v4 .ls-op-sub::before, .ls-v4 .ls-op-sub::after { content: ""; flex: 1; height: max(1px, 0.18cqw); background: linear-gradient(90deg, rgba(201, 154, 69, 0), #c99a45 30%, #e7c47c); }
+.ls-v4 .ls-op-sub::after { background: linear-gradient(90deg, #e7c47c, #c99a45 70%, rgba(201, 154, 69, 0)); }
+/* 演出：コマ 1（決意）で文字が薄くなり、コマ 2 以降は消える */
+.ls-v4[data-step="1"] .ls-v4-text { opacity: 0.35; }
+.ls-v4:not(.idle):not([data-step="1"]) .ls-v4-text { opacity: 0; }
 
-/* Login：画像の金色のボタンの位置に重ねる本物のボタン（押せる範囲は画像のボタンより少し大きめ） */
-.ls-v4-login { position: absolute; left: 31.6%; top: 76.6%; width: 37.6%; height: 17.4%; min-height: 44px; border-radius: 999px; border: 0; padding: 0; background: transparent; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-.ls-v4-login .ls-v4-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ls-v4-login:focus-visible { outline: 3px solid #14263d; outline-offset: 3px; }
-.ls-v4-login::before { content: ""; position: absolute; inset: 6% 4%; border-radius: 999px; box-shadow: 0 0 0 0 rgba(243, 212, 155, 0); animation: ls-v4-glow 3.4s ease-in-out infinite; }
-.ls-v4-login::after { content: ""; position: absolute; inset: 8% 5%; border-radius: 999px; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.75) 48%, rgba(255, 247, 226, 0.4) 54%, transparent 70%) no-repeat; background-size: 220% 100%; background-position: 160% 0; mix-blend-mode: screen; animation: ls-v4-sweep 4.2s 1.2s ease-in-out infinite; }
-.ls-v4-login:hover::before { box-shadow: 0 0 26px 6px rgba(243, 212, 155, 0.8); animation: none; }
+/* Login：金色の縁とシャンパンゴールドの面のボタン（本物のボタン） */
+.ls-v4-login { position: absolute; left: 31.9%; top: 77.6%; width: 36.9%; height: 15.4%; min-height: 44px; border-radius: 999px; padding: 0; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent;
+  border: max(1.5px, 0.42cqw) solid #c99a45;
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, #fdf6e6 0%, #f6e3b8 52%, #ecd09a 100%);
+  box-shadow: inset 0 0 0 max(1px, 0.2cqw) rgba(255, 248, 226, 0.95), inset 0 -0.6cqw 1.2cqw rgba(196, 150, 70, 0.35), 0 0.5cqw 1.6cqw rgba(120, 90, 40, 0.28), 0 0 2.2cqw rgba(255, 228, 170, 0.55);
+  transition: box-shadow 300ms ease, opacity 420ms ease, transform 160ms ease; }
+.ls-v4-login .ls-v4-label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.9cqw; font-family: var(--ls-display); font-weight: 700; font-size: 5.1cqw; line-height: 1; color: #13234a; letter-spacing: 0.01em; }
+.ls-v4-login .ls-v4-arrow { font-family: var(--ls-sans, sans-serif); font-weight: 500; font-size: 0.8em; transition: transform 240ms ease; }
+.ls-v4-login:hover .ls-v4-arrow { transform: translateX(0.5cqw); }
+.ls-v4-login:focus-visible { outline: 3px solid #13234a; outline-offset: 3px; }
+.ls-v4-login::after { content: ""; position: absolute; inset: 0; border-radius: 999px; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.85) 47%, rgba(255, 247, 226, 0.4) 54%, transparent 70%) no-repeat; background-size: 220% 100%; background-position: 160% 0; animation: ls-v4-sweep 4.2s 1.2s ease-in-out infinite; pointer-events: none; }
+.ls-v4-login:hover { box-shadow: inset 0 0 0 max(1px, 0.2cqw) rgba(255, 248, 226, 0.95), inset 0 -0.6cqw 1.2cqw rgba(196, 150, 70, 0.35), 0 0.6cqw 1.8cqw rgba(120, 90, 40, 0.3), 0 0 3.4cqw rgba(255, 222, 150, 0.85); }
 .ls-v4-login:active { transform: scale(0.985); }
-.ls-v4:not(.idle) .ls-v4-login::after, .ls-v4:not(.idle) .ls-v4-login::before { animation: none; opacity: 0; }
+.ls-v4.idle .ls-v4-login { animation: ls-v4-glow 3.4s ease-in-out infinite; }
+.ls-v4[data-step="1"] .ls-v4-login { box-shadow: inset 0 0 0 max(1px, 0.2cqw) #fff8e2, 0 0 4cqw 0.8cqw rgba(255, 224, 150, 0.95); }
 .ls-v4:not(.idle) .ls-v4-login { pointer-events: none; }
-@keyframes ls-v4-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(243, 212, 155, 0); } 50% { box-shadow: 0 0 22px 4px rgba(243, 212, 155, 0.7); } }
+.ls-v4:not(.idle):not([data-step="1"]) .ls-v4-login { opacity: 0; }
+.ls-v4:not(.idle) .ls-v4-login::after { animation: none; opacity: 0; }
+@keyframes ls-v4-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.06) drop-shadow(0 0 1.2cqw rgba(255, 226, 160, 0.8)); } }
 @keyframes ls-v4-sweep { 0% { background-position: 160% 0; } 45%, 100% { background-position: -60% 0; } }
-/* 画像が読み込めないときは、HTML の文字とボタンで表示する */
-.ls-v4.noimg .ls-v4-login { background: linear-gradient(180deg, #fbf1dc, #e9cf98); border: 1px solid #c5a46d; box-shadow: 0 8px 24px rgba(20, 38, 61, 0.18); }
-.ls-v4.noimg .ls-v4-label { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ls-display); font-weight: 600; font-size: clamp(18px, 2.4vw, 28px); color: #14263d; }
+.ls-v4.noimg .ls-v4-text { text-shadow: none; }
 
 /* 道具（スキップ・演出 OFF） */
 .ls-v4 .ls-op-tools { position: absolute; z-index: 3; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }

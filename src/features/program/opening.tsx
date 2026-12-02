@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { Emblem } from "./emblem";
 import "./opening-v4.css";
 
 const MOTION_KEY = "ls-motion";
@@ -23,6 +24,9 @@ export const ARRIVE_PREFIX = "e:";
 
 /** 発注者提供の絵コンテ（Ver.4.0）9 コマのうち 0〜7（8 は HOME の参考図のため使わない） */
 const FRAMES = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `/v4/f${i}.webp`);
+/** 画面の大きさに合わせて 2 種類の解像度から選ぶ（1106px／2212px） */
+const srcSet = (src: string) => `${src} 1106w, ${src.replace(".webp", "@2.webp")} 2212w`;
+const SIZES = "(max-aspect-ratio: 1/1) 150vw, max(100vw, 179vh)";
 const LAST = FRAMES.length - 1;
 /** 1 コマの表示時間（ms）。完全版 約 6 秒／短縮版 約 3 秒 */
 const TIMING = { full: { first: 550, each: 820, end: 650 }, short: { first: 300, each: 400, end: 450 } };
@@ -93,7 +97,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     document.addEventListener("visibilitychange", onVis);
     if (mode === "page") router.prefetch(dest);
     // 待機画面の表示後に、演出のコマを先読みする（Login の操作は待たせない）
-    const pre = window.setTimeout(() => FRAMES.slice(1).forEach((src) => { const im = new Image(); im.src = src; }), 300);
+    const pre = window.setTimeout(() => FRAMES.slice(1).forEach((src) => { const im = new Image(); im.sizes = SIZES; im.srcset = srcSet(src); im.src = src; }), 300);
     let seen = 0;
     try { seen = Number(localStorage.getItem(SEEN_KEY) ?? 0); } catch { /* 無視 */ }
     const k = Date.now() - seen < 24 * 3600 * 1000 ? "short" : "full"; // 同じ日の 2 回目以降は短縮版
@@ -136,20 +140,21 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
       <div className="ls-v4-back" aria-hidden="true" />
       <div className="ls-v4-stage">
         {FRAMES.map((src, i) => (
-          // 演出のコマ（装飾）。文字は下の HTML でも提供する
+          // 演出のコマ（装飾）。紋章・文字・ボタンは画像から消してあり、下の HTML で描く
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={src} src={src} alt="" aria-hidden="true" className={`ls-v4-f${i === step ? " on" : ""}${i < step ? " past" : ""}`}
+          <img key={src} src={src} srcSet={srcSet(src)} sizes={SIZES} alt="" aria-hidden="true" className={`ls-v4-f${i === step ? " on" : ""}${i < step ? " past" : ""}`}
             loading={i === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={i === 0 ? "high" : "low"} draggable={false}
             ref={i === 0 ? first : undefined} onError={i === 0 ? () => setImgOk(false) : undefined} />
         ))}
         <div className="ls-v4-text">
+          <Emblem className="ls-v4-emblem" />
           <h1 className="ls-op-title" id="ls-op-title">LIFE STAGE Program</h1>
           <p className="ls-op-sub">人生創造&amp;経営プログラム</p>
         </div>
         <form ref={form} action={googleAction}>
           <input type="hidden" name="next" value={dest} />
           <button type="button" className="ls-v4-login" onClick={login} disabled={leaving} data-testid="ls-login" aria-label="Login">
-            <span className="ls-v4-label">Login <span aria-hidden="true">→</span></span>
+            <span className="ls-v4-label">Login <span className="ls-v4-arrow" aria-hidden="true">→</span></span>
           </button>
         </form>
       </div>
