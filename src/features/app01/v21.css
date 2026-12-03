@@ -84,7 +84,7 @@ a.a1-level:hover { border-color: var(--ls-sky); }
 
 /* LEVEL（ワーク画面） */
 .a1-level-hero { position: relative; overflow: hidden; border-radius: 22px; padding: clamp(18px, 3vw, 28px); background: linear-gradient(120deg, #eaf4fb 0%, #fff 55%, #fdf4e2 100%); border: 1px solid var(--ls-line); }
-.a1-level-hero::after { content: ""; position: absolute; right: -60px; top: -80px; width: 280px; height: 280px; border-radius: 50%; background: radial-gradient(circle, rgba(255,236,190,0.9), rgba(255,236,190,0) 65%); pointer-events: none; }
+/* 見出しカードの金色のもや（::after）は文字にかかって読みにくいため使わない */
 .a1-level-hero h1 { font-family: var(--ls-serif); font-weight: 600; font-size: clamp(22px, 3.2vw, 30px); margin: 4px 0 6px; position: relative; }
 .a1-level-hero p { margin: 0; color: var(--ls-sub); position: relative; }
 .a1-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; position: relative; }
@@ -184,7 +184,8 @@ a.a1-art:hover { transform: translateY(-3px); box-shadow: var(--ls-shadow-lg); }
 .a1-stepper .q-no { font-family: var(--ls-display); font-weight: 700; font-size: 32px; color: var(--ls-gold-deep); background: none; min-width: 0; height: auto; line-height: 1; padding: 0; }
 .a1-main .save-bar { border-radius: 18px; }
 .a1-level-hero + .notice, .a1-level-hero ~ .notice { margin-top: 14px; }
-@media (max-width: 959px) { .a1-main .save-bar { bottom: calc(66px + env(safe-area-inset-bottom)); } }
+/* スマホ・タブレット：保存バーを画面下に固定すると設問の文字に重なって霞むため、固定せず通常の位置に置く */
+@media (max-width: 959px) { .a1-main .save-bar { position: static; } }
 @media (max-width: 640px) {
   .a1-qnav .a1-dots { order: -1; width: 100%; justify-content: center; }
   .a1-qnav > .ls-btn { flex: 1; }
