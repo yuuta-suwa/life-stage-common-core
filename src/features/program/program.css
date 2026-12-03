@@ -214,9 +214,9 @@ a.ls-app:hover { transform: translateY(-4px); box-shadow: var(--ls-shadow-lg); }
 
 /* ---------- HOME 上部：ロビー（Ver.4.0 のログイン画面と同じ世界） ---------- */
 .ls-lobby { position: absolute; inset: 0; background: linear-gradient(180deg, #eef5fb, #f8f6f1); }
-.ls-lobby img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.ls-lobby img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 58%; }
 .ls-lobby-veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(250, 251, 253, 0.9) 0%, rgba(250, 251, 253, 0.7) 34%, rgba(250, 251, 253, 0.12) 62%, rgba(250, 251, 253, 0) 100%), linear-gradient(180deg, rgba(255, 255, 255, 0) 60%, rgba(250, 248, 242, 0.55) 100%); }
 @media (max-width: 700px) {
-  .ls-lobby img { object-position: 62% 40%; }
+  .ls-lobby img { object-position: 50% 62%; }
   .ls-lobby-veil { background: linear-gradient(180deg, rgba(250, 251, 253, 0.86) 0%, rgba(250, 251, 253, 0.6) 45%, rgba(250, 251, 253, 0.1) 75%, rgba(250, 248, 242, 0.5) 100%); }
 }

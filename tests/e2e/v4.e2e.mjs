@@ -196,7 +196,7 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
   await step("V08 低速回線：画像が遅くても Login は最初から押せて HOME へ進む", async () => {
     const ctx = await loginContext(browser, U, { ...DEVICES.iphone, opening: true });
     const p = await ctx.newPage();
-    await p.route("**/v4/*.webp", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+    await p.route("**/v5/*", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
     await p.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
     await p.getByTestId("ls-login").click({ timeout: 2000 });
     await p.waitForURL(/\/account$/, { timeout: 15000 });
@@ -206,7 +206,7 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
   await step("V09 画像の読み込み失敗：HTML の文字とボタンで表示し、ログインできる。動き軽減では演出なし", async () => {
     const ctx = await loginContext(browser, U, { ...DEVICES.iphone, reducedMotion: "reduce", opening: true });
     const p = await ctx.newPage();
-    await p.route("**/v4/*.webp", (r) => r.abort());
+    await p.route("**/v5/*", (r) => r.abort());
     await p.goto(`${BASE}/`);
     await p.waitForTimeout(500);
     expect(await opening(p).evaluate((el) => el.classList.contains("noimg")), "画像なし表示に切り替わる");
