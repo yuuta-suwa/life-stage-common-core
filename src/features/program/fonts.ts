@@ -4,7 +4,7 @@ import { Cinzel, Cormorant_Garamond, Noto_Sans_JP, Noto_Serif_JP } from "next/fo
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--ls-font-en", display: "swap" });
 // 正式表記「LIFE STAGE Program」「Login」は小文字を含むため、小文字のある欧文セリフ体を使う
 const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--ls-font-display", display: "swap" });
-const serif = Noto_Serif_JP({ subsets: ["latin"], weight: ["500", "600"], variable: "--ls-font-serif", display: "swap", preload: false });
+const serif = Noto_Serif_JP({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--ls-font-serif", display: "swap", preload: false });
 const sans = Noto_Sans_JP({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--ls-font-sans", display: "swap", preload: false });
 
 /** .ls-root に付けるフォント変数 */

@@ -44,10 +44,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section className="ls-hero" aria-label="LIFE STAGE Program">
           <Lobby />
           <div className="ls-hero-copy ls-fade-in">
-            <p className="ls-eyebrow">WELCOME TO LIFE STAGE Program</p>
-            <p className="ls-serif" style={{ margin: "10px 0 0", fontSize: 18 }}>{name ? `ようこそ、${name} さん。` : "ようこそ。"}</p>
+            <p className="ls-hero-eyebrow"><span>WELCOME TO LIFE STAGE Program</span></p>
+            <p className="ls-hero-hello">{name ? <>ようこそ、<span className="ls-hero-name">{name}</span> さん。</> : "ようこそ。"}</p>
             <h1>あなたの人生創造の旅へ。</h1>
-            <p className="ls-serif">人生創造&amp;経営プログラム</p>
+            <svg className="ls-hero-swoosh" viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="ls-hero-sw" x1="0" x2="1"><stop offset="0" stopColor="#d9b46a" stopOpacity="0" /><stop offset="0.35" stopColor="#c99a45" /><stop offset="0.75" stopColor="#e7c47c" /><stop offset="1" stopColor="#e7c47c" stopOpacity="0" /></linearGradient></defs>
+              <path d="M4 12 C 120 2, 280 2, 396 10" fill="none" stroke="url(#ls-hero-sw)" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+            <p className="ls-hero-sub">人生創造&amp;経営プログラム</p>
           </div>
         </section>
 
