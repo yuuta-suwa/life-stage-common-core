@@ -38,7 +38,8 @@ const TIMING = { full: { first: 520, each: 600, end: 650 }, short: { first: 320,
  * - 待機：開いた本と、その前に立つ自分。タイトル・Login は HTML で、読み込み前から押せる。
  * - Login 後：有効なセッション＋利用可能（active）のときだけ、段階 1→7 を再生し HOME へ。
  *   未ログインは段階 1（ボタンの光）だけ見せて既存の Google 認証へ。戻った HOME で段階 2 から 1 回だけ再生する。
- * - 演出 OFF・OS の「視差効果を減らす」では再生しない。スキップ可。タブが隠れている間は止める。音は鳴らさない。
+ * - 演出 OFF のときは再生しない。OS の「視差効果を減らす」が ON の端末（iPad で多い）は、拡大・粒子の動きを止め、
+ *   光がふわっと切り替わるだけの穏やかな版を再生する。スキップ可。タブが隠れている間は止める。音は鳴らさない。
  */
 export function Opening({ mode, authed, dest, googleAction, onDone, arrive = false }: {
   mode: "page" | "gate";
@@ -55,6 +56,8 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
   const finished = useRef(false);
   const first = useRef<HTMLImageElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const submitter = useRef<HTMLButtonElement>(null);
+  const [gentle, setGentle] = useState(false);
   const [step, setStep] = useState(arrive ? 1 : 0);
   const [leaving, setLeaving] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -73,7 +76,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     clear();
     setEnding(true);
     try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch { /* 無視 */ }
-    const wait = still || readReduced() ? 60 : TIMING[kind.current].end;
+    const wait = still ? 60 : TIMING[kind.current].end;
     later(wait, () => {
       if (mode === "gate") onDone?.();
       else router.push(dest);
@@ -96,6 +99,8 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     // 読み込み前（ハイドレーション前）に画像が失敗していた場合も、HTML の文字とボタンに切り替える
     const im = first.current;
     if (im && im.complete && im.naturalWidth === 0) setImgOk(false);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (readReduced()) setGentle(true);
     const onVis = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", onVis);
     if (mode === "page") router.prefetch(dest);
@@ -104,7 +109,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     const k = Date.now() - seen < 24 * 3600 * 1000 ? "short" : "full"; // 同じ日の 2 回目以降は短縮版
     kind.current = k;
     if (arrive) {
-      if (readStill() || readReduced()) finish();
+      if (readStill()) finish();
       else run(2, k);
     }
     return () => { document.removeEventListener("visibilitychange", onVis); clear(); };
@@ -119,7 +124,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
   const login = () => {
     if (leaving) return; // 連打防止
     setLeaving(true);
-    const calm = still || readReduced();
+    const calm = still;
     // 利用権限がない（/status へ案内）場合は扉の演出を出さない
     if (authed && dest !== "/account") { router.push(dest); return; }
     if (authed) {
@@ -130,10 +135,11 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     // 未ログイン：決意のコマだけ見せて既存の Google 認証へ。戻った HOME で続きを 1 回だけ再生する
     try { sessionStorage.setItem(PASS_KEY, (calm ? "" : ARRIVE_PREFIX) + String(Date.now())); } catch { /* 無視 */ }
     if (!calm) setStep(1);
-    later(calm ? 60 : TIMING[kind.current].first, () => form.current?.requestSubmit());
+    // requestSubmit が無い古い Safari（iPadOS 15 以前）でも送信できるよう、隠しボタンを押す
+    later(calm ? 60 : TIMING[kind.current].first, () => submitter.current?.click());
   };
 
-  const cls = ["ls5", still ? "ls-still" : "", paused ? "paused" : "", playing ? "playing" : "", ending ? "ending" : "", imgOk ? "" : "noimg", step === 0 ? "idle" : ""].filter(Boolean).join(" ");
+  const cls = ["ls5", still ? "ls-still" : "", gentle ? "gentle" : "", paused ? "paused" : "", playing ? "playing" : "", ending ? "ending" : "", imgOk ? "" : "noimg", step === 0 ? "idle" : ""].filter(Boolean).join(" ");
   const status = leaving && !authed ? "Google のログイン画面に移動しています…" : ending ? "HOME を開いています…" : "";
 
   return (
@@ -162,7 +168,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
         <i className="ls5-aura" aria-hidden="true" />
         <i className="ls5-flow" aria-hidden="true" />
       </div>
-      <StoryFx step={still ? 0 : step} stage={stage} />
+      <StoryFx step={still || gentle ? 0 : step} stage={stage} />
       <div className="ls5-ui">
         <div className="ls5-head">
           <Emblem className="ls5-emblem" />
@@ -172,6 +178,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
         <div className="ls5-foot">
           <form ref={form} action={googleAction}>
             <input type="hidden" name="next" value={dest} />
+            <button ref={submitter} type="submit" hidden tabIndex={-1} aria-hidden="true" />
             <button type="button" className="ls5-login" onClick={login} disabled={leaving} data-testid="ls-login" aria-label="Login">
               <span className="ls5-label">Login <span className="ls5-arrow" aria-hidden="true">→</span></span>
             </button>
@@ -181,7 +188,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
       </div>
       <div className="ls-op-tools">
         {playing ? <button type="button" onClick={finish} data-testid="ls-skip">スキップ</button> : null}
-        {!leaving ? <button type="button" onClick={toggleMotion} aria-pressed={still}>{still ? "演出 ON" : "演出 OFF"}</button> : null}
+        {!leaving ? <button type="button" onClick={toggleMotion} aria-pressed={!still} className={still ? "off" : undefined} data-testid="ls-motion">{still ? "演出：オフ（タップでオン）" : "演出：オン"}</button> : null}
       </div>
       <div className="ls5-veil" aria-hidden="true" />
       <p className="ls-op-wait" role="status">{status}</p>

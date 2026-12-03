@@ -124,6 +124,12 @@
 
 /* HOME での出し分け：再読み込み時（show）と Google から戻った直後（arrive）だけ表示 */
 html[data-ls-opening="arrive"] .ls-opening-gate { display: block; }
+/* 視差効果を減らす：拡大・揺れ・流れる動きは止め、光の切り替え（不透明度）だけで物語を見せる */
 @media (prefers-reduced-motion: reduce) {
-  .ls5 *, .ls5 *::before, .ls5 *::after { animation: none !important; transition-duration: 0.001ms !important; }
+  .ls5 *, .ls5 *::before, .ls5 *::after { animation: none !important; }
+  .ls5 .ls5-art { transform: none !important; }
+  .ls5 .ls5-stage > i, .ls5 .ls5-head, .ls5 .ls5-paths path { transition-property: opacity !important; transition-duration: 700ms !important; }
+  .ls5 .ls5-paths path { stroke-dashoffset: 0 !important; }
 }
+/* 演出 OFF の状態がひと目でわかるように */
+.ls5 .ls-op-tools button.off { background: rgba(19, 35, 74, 0.82); color: #fff; border-color: rgba(19, 35, 74, 0.9); }

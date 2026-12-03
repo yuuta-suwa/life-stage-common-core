@@ -203,7 +203,7 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     await ctx.close();
   });
 
-  await step("V09 画像の読み込み失敗：HTML の文字とボタンで表示し、ログインできる。動き軽減では演出なし", async () => {
+  await step("V09 画像の読み込み失敗：HTML の文字とボタンで表示し、ログインできる。動き軽減では穏やかな版を再生", async () => {
     const ctx = await loginContext(browser, U, { ...DEVICES.iphone, reducedMotion: "reduce", opening: true });
     const p = await ctx.newPage();
     await p.route("**/v5/*", (r) => r.abort());
@@ -214,10 +214,10 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     await shot(p, "v4-09-no-images-iphone");
     await p.keyboard.press("Tab");
     expect(await p.evaluate(() => document.activeElement?.getAttribute("data-testid")) === "ls-login", "Tab で Login にフォーカス");
-    const t = Date.now();
     await p.keyboard.press("Enter");
-    await p.waitForURL(/\/account$/);
-    expect(Date.now() - t < 2500, `動き軽減では演出を飛ばす（${Date.now() - t}ms）`);
+    await p.waitForFunction(() => Number(document.querySelector('[data-testid="ls-opening"]')?.getAttribute("data-step")) >= 4, null, { timeout: 5000 });
+    expect(await opening(p).evaluate((el) => el.classList.contains("gentle")), "動き軽減では穏やかな版（拡大・粒子なし）で再生");
+    await p.waitForURL(/\/account$/, { timeout: 10000 });
     await ctx.close();
   });
 
