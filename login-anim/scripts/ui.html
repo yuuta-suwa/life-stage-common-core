@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;width:100vw;height:100vh;overflow:hidden;font-family:"Noto Serif JP","DejaVu Serif",serif}
+.ui{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7vh 0 9vh;animation:out .45s .55s ease forwards}
+.t{font-size:5.2vh;letter-spacing:.32em;color:#13294b;text-shadow:0 0 2vh rgba(255,255,255,.95),0 0 5vh rgba(255,255,255,.8)}
+.s{margin-top:1.2vh;font-size:1.9vh;letter-spacing:.5em;color:#8a6a2f;text-align:center;text-shadow:0 0 1.5vh #fff}
+.b{position:relative;padding:2.1vh 9vh;border-radius:99px;font-size:2.6vh;letter-spacing:.28em;color:#fff;
+  background:linear-gradient(180deg,#d9bd84,#b8975a 55%,#9a7a40);box-shadow:0 1vh 3vh rgba(19,41,75,.35),inset 0 1px 0 rgba(255,255,255,.6);
+  animation:press .3s .12s ease both;overflow:hidden}
+.b::after{content:"";position:absolute;left:50%;top:50%;width:2vh;height:2vh;margin:-1vh;border-radius:50%;background:rgba(255,255,255,.75);animation:rip .5s .14s ease-out both}
+@keyframes press{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1.03);filter:brightness(1.25)}}
+@keyframes rip{0%{transform:scale(0);opacity:.9}100%{transform:scale(18);opacity:0}}
+@keyframes out{to{opacity:0;transform:translateY(-1.2vh)}}
+</style></head><body><div class="ui"><div><div class="t">THE STORY OF MY LIFE</div><div class="s">あなたの人生の物語</div></div><div class="b">LOGIN</div></div></body></html>
