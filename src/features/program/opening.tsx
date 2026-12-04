@@ -6,6 +6,11 @@ import "./opening-v6.css";
 const MOTION_KEY = "ls-motion";
 const MOTION_EVENT = "ls-motion-change";
 const SEEN_KEY = "ls-encounter-seen";
+/** 音のオン／オフ（端末ごとに保存。既定はオン） */
+const SOUND_KEY = "ls-sound";
+function readSound() {
+  try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch { return true; }
+}
 function readStill() {
   try { return localStorage.getItem(MOTION_KEY) === "off"; } catch { return false; }
 }
@@ -18,7 +23,8 @@ export const PASS_KEY = "ls-opening-pass";
 /** Google から戻った直後に、演出の続きを HOME 側で 1 回だけ再生するための印 */
 export const ARRIVE_PREFIX = "e:";
 
-/** 発注者提供の映像（本が開く → 本の中の世界 → 未来の街 → LIFE STAGE APP / LET'S START）を 2 本つないだもの（7.5 秒・音なし） */
+/** 発注者提供の映像（本が開く → 本の中の世界 → 未来の街 → LIFE STAGE APP / LET'S START）を 2 本つないだもの（7.5 秒）。
+ *  音：1 本目の映像の音楽に、2 本目（無音）用の締めの和音と鐘を同じ調で合成してつないだもの */
 const FILM = { mp4: "/v6/opening.mp4", webm: "/v6/opening.webm", poster: "/v6/poster.webp" };
 /** 映像の長さ（秒）と、Login を押す場面の終わり（秒）。未ログインはここまで見せて Google 認証へ、戻ったらここから続きを再生 */
 const LENGTH = 7.5;
@@ -31,7 +37,8 @@ const WATCHDOG = (LENGTH + 5) * 1000;
  * - 待機：映像の 1 コマ目（タイトルと Login が描かれた絵）。絵の Login の位置に本物のボタンを重ねる。
  * - Login 後：有効なセッション＋利用可能（active）のときだけ映像を最後まで再生して HOME へ。
  *   未ログインは Login を押す場面（0.7 秒）だけ再生して既存の Google 認証へ。戻った HOME で続きを 1 回だけ再生する。
- * - 演出 OFF のときは再生しない。スキップ可。タブが隠れている間は止める。音は鳴らさない（映像は無音）。
+ * - 演出 OFF のときは再生しない。スキップ可。タブが隠れている間は止める。
+ * - 音：既定はオン（「音：オフ」で端末に保存）。Google から戻った直後など、ブラウザが音ありの自動再生を止めたときは無音で再生し「音を出す」を出す。
  * - 映像が読めない・再生できない（省電力モードなど）ときは、待たせずに次の画面へ進む。
  */
 export function Opening({ mode, authed, dest, googleAction, onDone, arrive = false }: {
@@ -53,6 +60,9 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
   const [leaving, setLeaving] = useState(false);
   const [filmOk, setFilmOk] = useState(true);
   const still = useSyncExternalStore(subscribeStill, readStill, () => false);
+  const sound = useSyncExternalStore(subscribeStill, readSound, () => true);
+  /** ブラウザの決まりで音を出せず、無音で再生している（タップで音を出せる） */
+  const [silenced, setSilenced] = useState(false);
   const playing = step === 1 || step === 2;
 
   const clear = () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
@@ -76,7 +86,15 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     if (!v || !filmOk) { fail(); return; }
     const go = () => {
       try { v.currentTime = from; } catch { /* 読み込み前は 0 から */ }
-      v.play().catch(fail);
+      // 音あり → ブラウザに止められたら（操作の直後でない自動再生など）無音で再生し、「音を出す」を出す
+      v.muted = !readSound();
+      v.play().catch((e: unknown) => {
+        if (!v.muted && e instanceof DOMException && e.name === "NotAllowedError") {
+          v.muted = true;
+          setSilenced(true);
+          v.play().catch(fail);
+        } else fail();
+      });
     };
     if (v.readyState >= 1) go();
     else {
@@ -104,6 +122,21 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     return () => { document.removeEventListener("visibilitychange", onVis); clear(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const toggleSound = () => {
+    const next = !sound;
+    try { localStorage.setItem(SOUND_KEY, next ? "on" : "off"); } catch { /* 無視 */ }
+    window.dispatchEvent(new Event(MOTION_EVENT));
+    if (film.current) film.current.muted = !next;
+    setSilenced(false);
+  };
+  /** 無音で再生中に「音を出す」を押したとき（タップなので音を出せる） */
+  const unmute = () => {
+    try { localStorage.setItem(SOUND_KEY, "on"); } catch { /* 無視 */ }
+    window.dispatchEvent(new Event(MOTION_EVENT));
+    if (film.current) film.current.muted = false;
+    setSilenced(false);
+  };
 
   const toggleMotion = () => {
     try { localStorage.setItem(MOTION_KEY, still ? "on" : "off"); } catch { /* 端末保存が使えない場合は変更しない */ }
@@ -155,7 +188,9 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
       </div>
       <h1 className="ls-op-title ls6-title" id="ls-op-title">LIFE STAGE Program<span className="ls6-sub">人生創造&amp;経営プログラム</span></h1>
       <div className="ls-op-tools">
+        {playing && silenced ? <button type="button" onClick={unmute} data-testid="ls-unmute">音を出す</button> : null}
         {playing ? <button type="button" onClick={finish} data-testid="ls-skip">スキップ</button> : null}
+        {!playing && step !== 3 && !still ? <button type="button" onClick={toggleSound} aria-pressed={sound} className={sound ? undefined : "off"} data-testid="ls-sound">{sound ? "音：オン" : "音：オフ"}</button> : null}
         {!leaving ? <button type="button" onClick={toggleMotion} aria-pressed={!still} className={still ? "off" : undefined} data-testid="ls-motion">{still ? "演出：オフ（タップでオン）" : "演出：オン"}</button> : null}
       </div>
       <div className="ls6-veil" aria-hidden="true" />
