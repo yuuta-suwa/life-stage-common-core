@@ -114,3 +114,29 @@ describe("GET /api/apps/:code/access（直URL・直API拒否 AT06）", async () 
     expect((await call("../admin")).status).toBe(404);
   });
 });
+
+// The source identity is exclusively auth.uid() inside the database RPC.
+describe("POST /api/integrations/app03/connect", async () => {
+  const { POST } = await import("@/app/api/integrations/app03/connect/route");
+  const input = { state: "A".repeat(48), hint: "aB_-" };
+  it("requires sign-in, APP03 access and same-origin JSON", async () => {
+    state.access = { authenticated: false, status: "anonymous", roles: [], apps: [] };
+    expect((await POST(post("/api/integrations/app03/connect", { body: input }))).status).toBe(401);
+    state.access = active({ APP01: true });
+    expect((await POST(post("/api/integrations/app03/connect", { body: input }))).status).toBe(403);
+    state.access = active({ APP03: true });
+    expect((await POST(post("/api/integrations/app03/connect", { body: input, headers: { origin: "https://evil.example" } }))).status).toBe(403);
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+  it("rejects malformed challenges and does not pass a caller-supplied subject", async () => {
+    state.access = active({ APP03: true });
+    expect((await POST(post("/api/integrations/app03/connect", { body: { state: "short", hint: input.hint } }))).status).toBe(400);
+    expect(state.rpc).not.toHaveBeenCalled();
+    state.rpc.mockResolvedValue({ data: { payload: "proof", signature: "a".repeat(64) }, error: null });
+    const res = await POST(post("/api/integrations/app03/connect", { body: { ...input, sub: "other-user", redirect: "https://evil.example" } }));
+    expect(res.status).toBe(200);
+    expect(state.rpc).toHaveBeenCalledWith("issue_app03_link_proof", { p_state: input.state, p_token_hint: input.hint });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+});

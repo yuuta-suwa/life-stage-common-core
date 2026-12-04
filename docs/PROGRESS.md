@@ -1,5 +1,12 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-04 APP03 MAKE IT REAL｜本人による初回接続
+- 共通基盤ログイン中の本人を APP03 に接続する画面 `/integrations/app03/connect` と同一オリジン JSON API を追加。管理者のID手入力を不要にする。メール一致やユーザーメタデータで本人判定しない。
+- 追加 migration `20261204072801_app03_self_link_proof.sql`：active・APP03権限をその時点のDBで確認し、`auth.uid()` の本人だけの5分有効署名を発行する。機械間トークンのハッシュをHMAC鍵に使うが、鍵・トークンは返さない。監査は状態文字列・証明本文を保存しない。
+- APP03側が署名・audience・有効期限・state・本人セッション・HttpOnly Cookie・再利用を検証して初めて接続する。既存のAPP01/APP02引き継ぎ同意と参照取得契約は変更しない。
+- 今回の実行：lint/typecheck、単体92件、全試験212件（ローカルPostgreSQL17、既存バックアップ復元含む）が成功。新規は入力/固定戻り先、API認可/CSRF/他人ID注入、DB署名のNodeとの相互照合・匿名/権限なし/停止/失効/不足scope/曖昧hint拒否。
+- 通常の `pnpm build` は外部Google Fonts取得が環境で失敗。Next公式のフォントmock環境変数を使ったwebpackビルドは別途記録（実フォント配信や実端末の検証ではない）。本番migration・公開・ログイン往復は親担当が実施・記録するまで未検証。
+
 ## 2026-12-02 (15) Ver.4.0 ログイン画面（THE ENCOUNTER WITH YOUR TRUE SELF）・本番反映
 - 発注者提供の絵コンテ GIF（9 コマ）のコマ 0〜7 で OPENING と Login→HOME の演出（約 6 秒・短縮版 約 3 秒・スキップ）。画像のボタン位置に本物の Login を重ねる。自作 3D 案は品質不足のため不採用。
 - 認証・権限の判定は既存のまま。未ログインは Google 認証後に HOME で続きを 1 回だけ再生、権限なしは演出なしで /status。DB 変更なし。
