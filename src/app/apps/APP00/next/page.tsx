@@ -75,7 +75,7 @@ export default async function NextPage({ searchParams }: { searchParams: Promise
             <Link className="a0-btn" href={`${A0}/book`}>MY SELF DISCOVERY BOOKを見る</Link>
             {hasApp01
               ? <Link className="a0-btn gold" href="/apps/APP01" data-testid="a0-start-app01">APP01を始める →</Link>
-              : <span className="a0-small">APP01 の利用権限がまだありません（管理者にご確認ください）</span>}
+              : <span className="a0-small">APP01 は利用開始の手続き後に始められます（管理者にご確認ください）</span>}
             <Link className="a0-btn" href={A0}>HOMEへ戻る</Link>
           </div>
           <p className="a0-small" style={{ margin: "12px 0 0" }}>APP01 への移行はあなたの選択です。上の「APP01 に引き継ぐ」を行わなくても APP01 は始められます。引き継いだ内容が APP01 の回答を上書きすることはありません。</p>
