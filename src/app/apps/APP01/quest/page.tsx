@@ -7,7 +7,8 @@ import { resumeStage, stageStates, xp } from "@/features/app01/logic";
 import { hasApp01Consent, loadLatestConfirmed, loadStageRows } from "@/features/app01/data";
 import { CARD_STATE_LABEL, cardState, isCompleted } from "@/features/app01/v2";
 import { FxToggle } from "@/features/app01/clear-fx";
-import { JourneyMap } from "@/features/app01/journey-map";
+import { Pic, PhotoJourney } from "@/features/app01/v3";
+import { STAGE_PHOTOS } from "@/features/app01/photos";
 
 /** QUEST｜LIFE JOURNEY MAP（10 LEVEL の全体像）。状態は色だけでなく記号と文字でも示す。確定（完了）と教育到達は別のもの */
 const day = (v?: string | null) => (v ? new Date(v).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" }) : "—");
@@ -32,13 +33,11 @@ export default async function QuestPage({ searchParams }: { searchParams: Promis
         <h1>LIFE JOURNEY MAP｜人生設計の旅</h1>
         <p>10 のレベルで、自分の望む人生を段階的に設計していく道のりです。</p>
       </div>
-      <div className="a1-map">
-        <JourneyMap states={states} current={current} href={(n) => `/apps/APP01/level/${n}`} />
-        <div className="a1-map-overlay">
-          <div><h2>LIFE JOURNEY MAP</h2><p>私の人生設計の旅</p></div>
-          <div className="ls-ring" style={{ "--p": done * 10, "--size": "84px" } as React.CSSProperties} role="img" aria-label={`確定 ${done} / 10`}><span>{done * 10}<small>%</small></span></div>
-        </div>
+      <div className="v3-journey-head">
+        <div><h2>LIFE JOURNEY MAP</h2><p>私の人生設計の旅</p></div>
+        <div className="ls-ring" style={{ "--p": done * 10, "--size": "72px" } as React.CSSProperties} role="img" aria-label={`確定 ${done} / 10`}><span>{done * 10}<small>%</small></span></div>
       </div>
+      <PhotoJourney states={states} current={current} href={(n) => `/apps/APP01/level/${n}`} />
       <div className="a1-legend" aria-label="凡例">
         <span>✓ 確定済み</span><span>● 現在地</span><span>○ 挑戦できます／入力中</span><span>! 再確認が必要</span><span>🔒 未開放</span>
         <span>XP {score.xp} / {score.max}</span>
@@ -54,6 +53,7 @@ export default async function QuestPage({ searchParams }: { searchParams: Promis
           const lv = String(s.no).padStart(2, "0");
           return (
             <li key={s.no} className={`v2-stage ${cs}`} data-testid={`a1-stage-${s.no}`}>
+              <Pic photo={STAGE_PHOTOS[s.no]} sizes="(min-width: 1024px) 320px, 92vw" base={640} className="v3-stage-thumb" />
               <div className="top">
                 <div><span className="lv">LEVEL {lv}｜{s.code}</span><h3>{s.title}</h3></div>
                 <span className={`v2-pill ${PILL[cs]}`}>{CARD_STATE_LABEL[cs]}</span>

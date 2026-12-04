@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { CAPABILITIES } from "@/features/app01/stages";
 import { COPY } from "@/features/app01/copy";
 import { isBlueprintStale, stageStates, yenText, type buildBlueprint } from "@/features/app01/logic";
-import { hasApp01Consent, loadBlueprintState, loadStageRows } from "@/features/app01/data";
+import { hasApp01Consent, loadBlueprintState, loadStageRows, mainVisionUrl } from "@/features/app01/data";
+import { BookCover } from "@/features/app01/v3";
 import { ArtifactSheet, Unset } from "@/features/app01/artifact";
 import { PrintButton } from "@/features/app00/print-button";
 
@@ -40,7 +41,10 @@ export default async function BlueprintArtifact() {
     { id: "caps", ic: "✦", t: "優先して磨く力", body: <p>{caps.length ? caps.join("・") : <Unset text="未入力" />}</p> },
     { id: "action", ic: "→", t: "最初の行動", body: <p>{bp.first_action || <Unset text="未入力" />}{bp.first_action_date ? `（${date(bp.first_action_date)} 開始）` : ""}</p> },
   ];
+  const cover = await mainVisionUrl(supabase, rows.find((r) => r.stage_no === 3)?.answers as Record<string, unknown> | undefined);
   return (
+    <>
+    <BookCover en="MY LIFE BLUEPRINT" ja="自分の人生の目的・未来像・計画を統合した、人生設計の完成版" image={cover} />
     <ArtifactSheet en="MY LIFE BLUEPRINT" ja="人生設計書｜自分の人生の目的・未来像・計画を統合した、人生設計の完成版"
       sources={`完成した人生設計 第${snapshot.version}版（${new Date(snapshot.confirmed_at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}）`}
       actions={<><PrintButton label="PDF で保存" /><Link className="ls-btn ghost small" href="/apps/APP01/final">最終メッセージ・APP02 へ</Link></>}>
@@ -58,5 +62,6 @@ export default async function BlueprintArtifact() {
         </div>
       </div>
     </ArtifactSheet>
+    </>
   );
 }

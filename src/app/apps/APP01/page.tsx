@@ -7,8 +7,9 @@ import { STAGES } from "@/features/app01/stages";
 import { COPY } from "@/features/app01/copy";
 import { isBlueprintStale, lines, resumeStage, stageStates, str, xp } from "@/features/app01/logic";
 import { answersByStage, hasApp01Consent, loadBlueprintState, loadLatestConfirmed, loadStageRows } from "@/features/app01/data";
-import { Horizon } from "@/features/program/horizon";
-import { JourneyMap, LEVEL_SHORT } from "@/features/app01/journey-map";
+import { LEVEL_SHORT } from "@/features/app01/journey-map";
+import { Pic, PhotoJourney } from "@/features/app01/v3";
+import { HOME_PHOTO } from "@/features/app01/photos";
 import { BOOK_ITEMS } from "@/features/app01/book-items";
 import { startQuest } from "./actions";
 import { signedVisionUrls } from "@/features/app01/data";
@@ -71,12 +72,14 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <section className="a1-hero">
-        <Horizon />
-        <div className="a1-hero-copy">
-          <p className="ls-eyebrow">APP01</p>
-          <h1 className="a1-title">THE FINAL DISCOVERY</h1>
-          <p className="ls-serif">{COPY.homeHeading}　{COPY.start}</p>
+      <section className="v3-home-hero" data-testid="a1-home-hero">
+        <Pic photo={HOME_PHOTO} sizes="(min-width: 1100px) 1100px, 100vw" className="bg" priority />
+        <div className="shade" aria-hidden="true" />
+        <div className="copy">
+          <p className="ey">APP01｜THE STORY OF MY FUTURE</p>
+          <h1>THE FINAL DISCOVERY</h1>
+          <p className="tag">YOUR LIFE. YOUR QUEST.</p>
+          <p className="sub">まだ見ぬ、自分の最高の人生へ。　{COPY.start}</p>
         </div>
       </section>
       <Flash error={sp.error} />
@@ -110,9 +113,7 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
       </div>
 
       <h2 className="ls-h2"><b>LIFE JOURNEY</b><span>人生設計の旅（10 LEVEL）</span></h2>
-      <div className="a1-map" style={{ borderRadius: 22 }}>
-        <JourneyMap states={states} current={resume} href={(n) => `/apps/APP01/level/${n}`} />
-      </div>
+      <PhotoJourney states={states} current={resume} href={(n) => `/apps/APP01/level/${n}`} />
       <p className="ls-small ls-sub" style={{ marginTop: 8 }}>
         現在地は LEVEL {String(resume).padStart(2, "0")}「{LEVEL_SHORT[resume - 1]}」です。<Link href="/apps/APP01/quest">ロードマップを大きく見る</Link>
       </p>
