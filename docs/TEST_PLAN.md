@@ -133,3 +133,11 @@ AT01〜AT20 の自動・実DB・画面とも全件合格、Critical/High の権�
 
 ## 8. APP00 SELF DISCOVERY（2026-12-01）
 結果は `docs/app00/TEST_RESULTS.md`。実行：単体・DB は `pnpm test`、E2E は `node tests/e2e/app00.e2e.mjs`（ローカル Supabase 実スタック＋本番ビルドを localhost:3100 で起動）。
+
+## APP03 初回接続（2026-12-04）
+- `tests/unit/app03-link.test.ts`：state/hintの境界・固定戻り先2件。
+- `tests/unit/api-routes.test.ts`：新規APIの未認証/権限なし/別Origin/不正入力/注入したsub無視/非キャッシュ2件。
+- `tests/db/app03-link.test.ts`：DBとNode HMACの一致、本人ID/aud/5分期限、匿名/アプリ権限なし/停止、失効/範囲不足/衝突hint拒否3件。
+- 全試験212件成功（24ファイル）。ローカルPG17、rootless公式Debianバイナリで実行。SQLの512文字量指定がPostgreSQL正規表現の量指定上限に抵触する点と監査actionのハイフン制限を検出し修正済み。
+- 通常ビルドはGoogle Fonts接続エラー。フォントmock+webpackでビルド確認し、本番の実フォント確認は別途。
+- 本番認証後往復、スマホ実機、別ブラウザCookie拒否は未検証。
