@@ -69,7 +69,7 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
         {stale ? (
           <div className="notice warn">{COPY.blueprintStale} 再完成するまで、APP03 には渡せません。</div>
         ) : transfer3?.status === "succeeded" ? (
-          <div className="notice ok">人生設計（確定版）を APP03 に渡しました。APP03 の「APP01：理想を参照」を押すと、APP03 で表示されます。<span className="en">Shared with APP03.</span></div>
+          <div className="notice ok">人生設計（確定版）を、APP03 で読み込める状態にしました。APP03 の「APP01：理想を参照」を押すと、APP03 で表示されます。<span className="en">Ready for APP03.</span><br /><span className="small">APP03 に表示されないときは、管理者に「APP03 連携の設定（連携トークンと本人照合）」が済んでいるか確認してもらってください。</span></div>
         ) : transfer3?.status === "failed" ? (
           <>
             <div className="notice warn">

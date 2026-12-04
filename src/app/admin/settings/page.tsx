@@ -60,6 +60,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {superAdmin ? (
         <>
           <SectionTitle en="INTEGRATION" ja="外部アプリ連携（APP03 MAKE IT REAL）" />
+          {!tokenRows.some((t) => !t.revoked_at) ? (
+            <div className="notice warn">有効な APP03 連携トークンがありません。発行して APP03 サイトに登録するまで、APP01・APP02 から引き継いだ内容は APP03 で読み込めません。</div>
+          ) : null}
           <IntegrationTokenForm />
           <div className="table-wrap">
             <table>

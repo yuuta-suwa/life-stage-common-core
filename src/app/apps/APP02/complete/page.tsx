@@ -43,7 +43,11 @@ export default async function CompletePage({ searchParams }: { searchParams: Pro
           <h2 className="section-title">APPROVED<span>｜承認済みの計画（第{snapshot.version}版・{formatDateTime(snapshot.confirmed_at)}）</span></h2>
           {stale ? <div className="notice warn">承認後に計画を変更しています。変更を APP03 に渡すには、もう一度承認してください（新しい版になります）。</div> : null}
           {transfer?.status === "succeeded" ? (
-            <div className="notice ok">承認済みの計画を APP03 に引き継ぎました。{hasApp03 ? <Link href="/apps/APP03"> APP03 へ進む →</Link> : "APP03 の利用権限が付与されると、APP03 で計画を使えます。"}</div>
+            <div className="notice ok">
+              承認済みの計画を、APP03 で読み込める状態にしました。APP03 の「APP02：計画参照」を開くと、APP03 に取り込まれます。
+              {hasApp03 ? <> <Link href="/apps/APP03">APP03 を開く →</Link></> : " APP03 の利用権限が付与されると、APP03 で計画を使えます。"}
+              <br /><span className="small">APP03 に表示されないときは、管理者に「APP03 連携の設定（連携トークンと本人照合）」が済んでいるか確認してもらってください。</span>
+            </div>
           ) : transfer?.status === "failed" ? (
             <>
               <div className="notice warn">計画は保存されています。APP03 への引き継ぎを再試行してください。{transfer.last_error === "TARGET_APP_ACCESS_DENIED" ? "（APP03 の利用権限がまだ付与されていません。管理者にご確認ください）" : ""}</div>
