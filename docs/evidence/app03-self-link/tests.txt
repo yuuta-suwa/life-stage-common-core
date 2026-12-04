@@ -1,0 +1,34 @@
+
+ RUN  v3.2.7 /workspace/sites/common-core-auto
+
+ ✓ |unit| tests/unit/transfer-contract.test.ts (4 tests) 12ms
+ ✓ |unit| tests/unit/in-app-browser.test.ts (3 tests) 6ms
+ ✓ |unit| tests/unit/app00-logic.test.ts (8 tests) 12ms
+ ✓ |unit| tests/unit/lib.test.ts (14 tests) 17ms
+ ✓ |unit| tests/unit/app02-logic.test.ts (12 tests) 25ms
+ ✓ |unit| tests/unit/app01-logic.test.ts (16 tests) 41ms
+ ✓ |unit| tests/unit/api-routes.test.ts (11 tests) 45ms
+ ✓ |unit| tests/unit/integration-app03.test.ts (3 tests) 7ms
+ ✓ |unit| tests/unit/access-policy.test.ts (9 tests) 7ms
+ ✓ |unit| tests/unit/app03-link.test.ts (2 tests) 8ms
+ ✓ |unit| tests/unit/self-value.test.ts (5 tests) 10ms
+ ✓ |unit| tests/unit/review-prompt.test.ts (5 tests) 18ms
+ ✓ |db| tests/db/app03-link.test.ts (3 tests) 112ms
+ ✓ |db| tests/db/backup.test.ts (2 tests) 447ms
+   ✓ AT20 バックアップ・復元 > 取得したバックアップから別DBへ完全に復元できる  401ms
+ ✓ |db| tests/db/access.test.ts (20 tests) 344ms
+ ✓ |db| tests/db/app02-phase2.test.ts (8 tests) 220ms
+ ✓ |db| tests/db/app01.test.ts (9 tests) 173ms
+ ✓ |db| tests/db/registry.test.ts (16 tests) 194ms
+ ✓ |db| tests/db/app00.test.ts (9 tests) 193ms
+ ✓ |db| tests/db/transfers.test.ts (12 tests) 216ms
+ ✓ |db| tests/db/app02.test.ts (11 tests) 178ms
+ ✓ |db| tests/db/invitations.test.ts (14 tests) 146ms
+ ✓ |db| tests/db/self-value.test.ts (10 tests) 148ms
+ ✓ |db| tests/db/integration-app03.test.ts (6 tests) 154ms
+
+ Test Files  24 passed (24)
+      Tests  212 passed (212)
+   Start at  16:33:48
+   Duration  4.32s (transform 1.23s, setup 0ms, collect 2.94s, tests 2.73s, environment 2ms, prepare 1.25s)
+
