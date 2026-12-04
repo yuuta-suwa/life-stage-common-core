@@ -1,3 +1,9 @@
+# 2026-12-04 追加：本人による初回接続
+管理者の利用者別ID登録に代わり、APP03から「APP01・APP02と接続する」を押し、共通基盤でログイン中の本人を確認して接続する。初回だけ操作し、APP03が両接続元に本人の共通基盤IDを保存する。
+`POST /api/integrations/app03/connect` は本人セッション・APP03権限・同一OriginのJSONのみ受け付ける。RPC `issue_app03_link_proof(state,hint)` が現在の本人UUID・state・exp(now+300秒)・aud(APP03固定)をJSON文字列として返す。署名はこの文字列そのもののUTF-8 bytesに対するHMAC-SHA256、鍵はSHA256(機械間トークン)の32bytes、署名は小文字hex。APP03側で文字列を再構成せず検証する。
+共通基盤からの戻り先は固定 `https://app03-make-it-real-work.suwayuuta.chatgpt.site/api/integrations/connect/callback`。payloadとsignatureをURLエンコードして渡す。双方ともCache-Control:no-store/Referrer-Policy:no-referrerとし、ログに完全なURL・証明・state・トークンを記録しない。
+APP01/APP02の引き継ぎ同意はこれまで通り必要。接続そのものはデータ提供への同意を代行しない。以下は既存連携契約の履歴。
+
 # INTEGRATION｜APP03 MAKE IT REAL との連携
 
 最終更新：2026-11-20。APP03（別サイト・別DB。ソース v1.0.8）に用意済みの接続契約（APP03 `docs/INTEGRATION_CONTRACT.md`）に、共通基盤側を合わせた。**APP03 のプログラム変更は不要**で、設定と本人照合だけで連携できる。
