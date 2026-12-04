@@ -66,6 +66,7 @@ const MESSAGES: Record<string, { ja: string; en: string }> = {
   SHARE_TARGET_NOT_ALLOWED: { ja: "共有できるのは担当のメンター／トレーナー／リーダーのみです。", en: "Share target not allowed." },
   INVALID_EXPIRY: { ja: "期限は現在より後の日時を指定してください。", en: "Expiry must be in the future." },
   INVALID_SNAPSHOT_TYPE: { ja: "データ種別が正しくありません。", en: "Invalid snapshot type." },
+  VISION_LIMIT: { ja: "ビジョンボードの画像は20枚までです。不要な画像を削除してから登録してください。", en: "Up to 20 vision images. Remove one before adding." },
   STAGE_LOCKED: { ja: "前の LEVEL を確定すると開放されます。", en: "Complete the previous level first." },
   INVALID_STAGE: { ja: "LEVEL の指定が正しくありません。", en: "Invalid level." },
   PREREQUISITE_NOT_CONFIRMED: { ja: "LEVEL01〜09 の最新の内容をすべて確定してから進めてください（再確認が必要な LEVEL があります）。", en: "Confirm all levels 1–9 first." },

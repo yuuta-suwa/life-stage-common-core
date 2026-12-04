@@ -10,6 +10,7 @@ import { getStage } from "@/features/app01/stages";
 import { APP01_CONSENT_VERSION } from "@/features/app01/copy";
 import { BlueprintIncompleteError, buildBlueprint, hasAnyAnswer, isBlueprintStale, isOwnVisionKey, stageItems, stageStates, visionImages, type Answers } from "@/features/app01/logic";
 import { answersByStage, loadLatestConfirmed, loadBlueprintState, loadStageRows } from "@/features/app01/data";
+import { createBlueprintSnapshot, refreshBlueprintIfCompleted } from "@/features/app01/blueprint";
 
 const BASE = "/apps/APP01";
 const stageNo = z.coerce.number().int().min(1).max(10);
@@ -62,29 +63,24 @@ export async function confirmStage(stage: number): Promise<{ ok: true; redirectT
       throw e;
     }
   }
-  const { error } = await supabase.rpc("app01_confirm_stage", { p_stage: n.data });
+  const { data: res, error } = await supabase.rpc("app01_confirm_stage", { p_stage: n.data });
   if (error) return { ok: false, code: errorCode(error) };
+  const r = (res ?? {}) as { first_time?: boolean; changed?: boolean };
   revalidatePath(BASE, "layout");
-  if (n.data < 10) return { ok: true, redirectTo: `${BASE}/level/${n.data}?cleared=1` };
+  // Ver.2.0：STAGE CLEAR の演出は初回確定のときだけ。再確定（人生設計管理モードの個別編集）は STAGE 一覧へ戻る
+  if (n.data < 10) {
+    if (r.first_time) return { ok: true, redirectTo: `${BASE}/level/${n.data}?cleared=1` };
+    if (r.changed) {
+      const refreshed = await refreshBlueprintIfCompleted(supabase);
+      if (!refreshed.ok) return refreshed;
+    }
+    return { ok: true, redirectTo: `${BASE}/quest?saved=${n.data}` };
+  }
   const made = await createBlueprintSnapshot(supabase);
   if (!made.ok) return made;
-  return { ok: true, redirectTo: `${BASE}/level/10?cleared=1` };
+  return { ok: true, redirectTo: r.first_time ? `${BASE}/level/10?cleared=1` : `${BASE}/quest?saved=10` };
 }
 
-async function createBlueprintSnapshot(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const confirmed = answersByStage(await loadLatestConfirmed(supabase));
-  try {
-    const payload = buildBlueprint(confirmed, randomUUID());
-    const { error } = await supabase.rpc("confirm_snapshot", {
-      p_app_code: "APP01", p_snapshot_type: "life_blueprint", p_schema_version: "1.0", p_payload: payload,
-    });
-    if (error) return { ok: false as const, code: errorCode(error) };
-    return { ok: true as const };
-  } catch (e) {
-    if (e instanceof BlueprintIncompleteError) return { ok: false as const, code: "BLUEPRINT_INCOMPLETE", missing: e.missing };
-    throw e;
-  }
-}
 
 /** 本人の確認後に APP02 へ引き継ぐ（同一スナップショットの再送は冪等） */
 export async function handoffToApp02(formData: FormData) {

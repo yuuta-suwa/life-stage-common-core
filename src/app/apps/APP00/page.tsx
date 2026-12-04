@@ -30,11 +30,15 @@ export default async function App00Home({ searchParams }: { searchParams: Promis
       <Landscape scene={p.scene} />
       <div className="a0-veil" />
       <main className="a0-main">
-        <p className="a0-eyebrow">YOUR JOURNEY</p>
-        <h1 className="a0-title">{name ? `${name} さんの旅` : "あなたの旅"}</h1>
-        <p className="a0-muted" style={{ margin: 0 }}>
-          {p.done ? "15の QUEST をすべて旅しました。" : `${p.section.no} ${p.section.en} ｜ ${p.section.ja}`}　<b data-testid="a0-progress">{p.completed.length} / 15 DISCOVERIES</b>
-        </p>
+        <header className="a0-home-head">
+          <p className="a0-app">APP00｜SELF DISCOVERY</p>
+          <h1 className="a0-title-en" style={{ fontSize: "clamp(28px, 4.6vw, 48px)" }}>THE DISCOVERY OF MY LIFE</h1>
+          <p className="a0-tagline">自分という、まだ知らない可能性に出会う旅。{name ? `― ${name} さんの物語` : ""}</p>
+        </header>
+        <div className="a0-home-status">
+          <span>CHAPTER <b>{p.done ? "COMPLETE" : `${p.section.en}`}</b>{p.done ? "" : `｜${p.section.ja}`}</span>
+          <span><b data-testid="a0-progress">{p.completed.length} / 15 DISCOVERIES</b>｜QUEST 進捗</span>
+        </div>
         {sp.welcome ? <p className="a0-notice ok" style={{ marginTop: 12 }}>旅がはじまりました。まずは QUEST 01 から。自分のペースで進めてください。</p> : null}
 
         <section className="a0-panel" style={{ marginTop: 18, textAlign: "center", padding: "30px 22px" }}>

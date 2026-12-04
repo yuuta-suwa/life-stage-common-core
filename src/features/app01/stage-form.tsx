@@ -26,6 +26,8 @@ export function StageForm(props: {
   report?: { level: number; message: string }[];
   /** 一覧表示で開く（本人が以前に選んだ表示） */
   listView?: boolean;
+  /** Ver.2.0：修了後の人生設計管理モード（このステージだけを個別に更新して保存する） */
+  managed?: boolean;
 }) {
   const { stage } = props;
   const router = useRouter();
@@ -94,7 +96,7 @@ export function StageForm(props: {
       setError({ code: "ANSWER_REQUIRED" });
       return;
     }
-    if (!window.confirm(COPY.confirmDialog)) return;
+    if (!window.confirm(props.managed ? "変更内容を確認しましたか？このステージだけを保存し、人生設計（成果物）を更新します。他のステージを確認し直す必要はありません。" : COPY.confirmDialog)) return;
     setBusy(true);
     setError(null);
     if (dirty.current && !(await persist(latest.current))) {
@@ -192,7 +194,7 @@ export function StageForm(props: {
         </span>
         {saveState === "error" ? <button type="button" className="btn small ghost" onClick={() => void persist(latest.current)}>再試行</button> : null}
         <button type="button" id="a1-confirm" className="btn gold" disabled={busy} onClick={onConfirm}>
-          {busy ? "処理中…" : stage.no === 10 ? COPY.finalize : COPY.confirmCta}
+          {busy ? "処理中…" : props.managed ? "変更を保存する" : stage.no === 10 ? COPY.finalize : COPY.confirmCta}
         </button>
         {err ? (
           <div className="notice error save-error" role="alert">

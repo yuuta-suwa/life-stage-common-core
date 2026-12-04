@@ -47,6 +47,13 @@ async function fillLevel(page, no, marker) {
   }
 }
 
+/** Ver.2.0：再確定（初回以外）は STAGE CLEAR を出さず STAGE 一覧へ戻る */
+async function reconfirmLevel(page, no) {
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".save-bar button.btn.gold").click();
+  await page.waitForURL(new RegExp(`/quest\\?saved=${no}`), { timeout: 15000 });
+}
+
 async function waitSaved(page) {
   await page.locator(".save-state.saved").waitFor({ timeout: 10000 });
 }
@@ -297,35 +304,38 @@ async function main() {
     expect(res.status >= 400, `他人の画像が読めました：${res.status}`);
   });
 
-  await step("過去 LEVEL（LEVEL03）を再編集 → LEVEL03 は下書き、後続の確定済み LEVEL は「再確認が必要」", async () => {
+  await step("Ver.2.0：過去 LEVEL（LEVEL01）を再編集 → LEVEL01 は下書き、依存関係にある LEVEL03・04・09 だけが要確認", async () => {
     const p = await user.newPage();
-    await p.goto("/apps/APP01/level/3");
-    await p.locator(".vision-item input").first().fill("再編集した願望");
+    await p.goto("/apps/APP01/level/1");
+    await p.locator("main textarea:visible").first().fill("再編集した願望\n二行目");
     await waitSaved(p);
     const rows = await sql("select stage_no, status, needs_recheck from public.app01_stage_answers where user_id=$1 order by stage_no", [ids[USER]]);
-    const s3 = rows.find((r) => r.stage_no === 3);
-    expect(s3.status === "draft", "LEVEL03 が下書きに戻っていません");
-    expect(rows.filter((r) => r.stage_no > 3).every((r) => r.needs_recheck), `後続 LEVEL が要再確認になっていません：${JSON.stringify(rows)}`);
-    await p.goto("/apps/APP01");
-    expect((await p.content()).includes("再確認が必要"), "ホームに「再確認が必要」が出ていません");
-    await shot(p, "09-home-recheck");
+    expect(rows.find((r) => r.stage_no === 1).status === "draft", "LEVEL01 が下書きに戻っていません");
+    const re = rows.filter((r) => r.needs_recheck).map((r) => r.stage_no);
+    expect(JSON.stringify(re) === "[3,4,9]", `要確認の LEVEL が依存関係と一致しません：${JSON.stringify(re)}`);
+    expect(rows.filter((r) => ![1, 3, 4, 9].includes(r.stage_no)).every((r) => r.status === "confirmed" && !r.needs_recheck), "関係のない LEVEL まで戻っています");
+    await p.goto("/apps/APP01/quest");
+    expect((await p.content()).includes("関連項目要確認"), "STAGE 一覧に「関連項目要確認」が出ていません");
+    await shot(p, "09-stage-recheck");
     await p.goto("/apps/APP01/level/10");
-    expect((await p.content()).includes("確定すると、LEVEL10 に挑戦できます"), "要再確認があるのに LEVEL10 が開放されています");
+    expect((await p.content()).includes("確定すると、LEVEL10 に挑戦できます"), "要確認があるのに LEVEL10 が開放されています");
   });
 
-  await step("再確定してから後続 LEVEL を再確認（XP は増えない）", async () => {
+  await step("再確定（STAGE CLEAR 演出は出ず STAGE 一覧へ）→ 関連 LEVEL を確認（XP は増えない）", async () => {
     const p = await user.newPage();
-    for (let no = 3; no <= 9; no++) {
+    for (const no of [1, 3, 4, 9]) {
       await p.goto(`/apps/APP01/level/${no}`);
-      await confirmLevel(p);
+      p.once("dialog", (d) => d.accept());
+      await p.locator(".save-bar button.btn.gold").click();
+      await p.waitForURL(new RegExp(`/quest\\?saved=${no}`), { timeout: 15000 });
     }
     const rows = await sql("select stage_no, status, needs_recheck, version from public.app01_stage_answers where user_id=$1 order by stage_no", [ids[USER]]);
     expect(rows.every((r) => r.status === "confirmed" && !r.needs_recheck), `再確認後の状態が不正：${JSON.stringify(rows)}`);
     const [{ n }] = await sql("select count(*)::int n from public.app01_stage_history where user_id=$1", [ids[USER]]);
-    expect(n === 16, `確定履歴の件数が想定外：${n}（9＋再確定7）`);
+    expect(n === 13, `確定履歴の件数が想定外：${n}（9＋再確定4）`);
     await p.goto("/apps/APP01");
     const html = await p.content();
-    expect(html.includes(">900<") || /900\s*<span/.test(html) || html.includes("900"), "XP が変化しています");
+    expect(html.includes("900"), "XP が変化しています");
   });
 
   await step("ログアウト → 再ログイン後も回答・状態が保持され「前回の続きから」で LEVEL10 へ", async () => {
@@ -370,7 +380,8 @@ async function main() {
     const keep = await last.inputValue();
     await last.fill("");
     await waitSaved(p);
-    for (let no = 4; no <= 9; no++) { await p.goto(`/apps/APP01/level/${no}`); await confirmLevel(p); }
+    // Ver.2.0：LEVEL04 の変更で他の LEVEL は要確認にならない（LEVEL04 だけを再確定）
+    await p.goto("/apps/APP01/level/4"); await reconfirmLevel(p, 4);
     await p.goto("/apps/APP01/level/10");
     for (const r of await p.locator('label.check:has-text("はい") input[type="radio"]').all()) await r.check();
     await waitSaved(p);
@@ -386,7 +397,7 @@ async function main() {
     await p.goto("/apps/APP01/level/4");
     await p.locator("main .app01-question").last().locator("textarea, input[type=text]").first().fill(keep);
     await waitSaved(p);
-    for (let no = 4; no <= 9; no++) { await p.goto(`/apps/APP01/level/${no}`); await confirmLevel(p); }
+    await p.goto("/apps/APP01/level/4"); await reconfirmLevel(p, 4);
   });
 
   await step("【回帰】入力直後（自動保存の1秒以内）に画面を移動しても入力が失われない", async () => {
@@ -453,24 +464,29 @@ async function main() {
     expect(tr.length === 1, `引継ぎ要求が重複しています：${JSON.stringify(tr)}`);
   });
 
-  await step("【回帰】完成後に LEVEL04 を更新すると BLUEPRINT が「再確認が必要」になり、再完成まで APP02 へ引き継げない", async () => {
+  await step("Ver.2.0：完成後に LEVEL04 を個別編集 → 保存までは確定版の人生設計を維持、保存で成果物を更新（他 LEVEL の再確認は不要）", async () => {
     const p = await user.newPage();
     await p.goto("/apps/APP01/level/4");
+    expect((await p.locator("main").innerText()).includes("人生設計管理モード"), "人生設計管理モードの表示がありません");
     await p.locator("main textarea").first().fill("完成後に更新した理由");
     await waitSaved(p);
-    await p.goto("/apps/APP01");
-    expect((await p.locator("main").innerText()).includes("MY LIFE BLUEPRINT は再確認が必要"), "ホームに BLUEPRINT 要再確認が出ていません");
-    await p.goto("/apps/APP01/final");
-    const text = await p.locator("main").innerText();
-    expect(text.includes("再完成するまで、APP02 への引き継ぎは行えません"), "最終画面で引き継ぎが止まっていません");
-    expect(!(await p.getByRole("button", { name: /APP02|再試行/ }).count()), "引き継ぎボタンが表示されています");
-    await shot(p, "15b-final-stale");
-    // 再確定 → LEVEL10 再完成 → 新しい版が作られ、表示が戻る
-    for (let no = 4; no <= 10; no++) { await p.goto(`/apps/APP01/level/${no}`); await confirmLevel(p); }
+    // 編集中の内容を承認済みの成果物へ勝手に反映しない
+    const [{ n: before }] = await sql("select count(*)::int n from public.app_snapshots where user_id=$1", [ids[USER]]);
+    expect(before === 1, `編集中に成果物が作り直されています：${before}`);
+    await p.goto("/apps/APP01/quest");
+    expect((await p.locator('[data-testid="a1-stage-4"]').innerText()).includes("編集中"), "STAGE 一覧に「編集中」が出ていません");
+    await p.goto("/apps/APP01/level/4");
+    await reconfirmLevel(p, 4);
+    await shot(p, "15b-stage-saved");
     const [{ n }] = await sql("select count(*)::int n from public.app_snapshots where user_id=$1", [ids[USER]]);
-    expect(n === 2, `再完成で新しい版が作られていません：${n}`);
-    await p.goto("/apps/APP01/final");
-    expect(!(await p.locator("main").innerText()).includes("再確認が必要"), "再完成後も要再確認のままです");
+    expect(n === 2, `保存で新しい版の人生設計が作られていません：${n}`);
+    const re = await sql("select stage_no from public.app01_stage_answers where user_id=$1 and (needs_recheck or status <> 'confirmed')", [ids[USER]]);
+    expect(re.length === 0, `他の LEVEL が要確認・未確定になっています：${JSON.stringify(re)}`);
+    const [t] = await sql("select source_superseded_at is not null as sup from public.data_transfers where target_app='APP02' order by created_at limit 1");
+    expect(!t || t.sup, "APP02 へ更新が伝わっていません（旧版の引き継ぎに superseded が付いていない）");
+    await p.goto("/apps/APP01");
+    expect((await p.locator("main").innerText()).includes("10 / 10 STAGE CLEAR"), "修了後の HOME になっていません");
+    await shot(p, "15c-home-completed");
   });
 
   await step("APP01 → APP03：渡す内容・渡さない内容を示して同意 → APP03 権限なしで失敗・保持 → 付与後の再試行で成功（家計等は渡らない）", async () => {

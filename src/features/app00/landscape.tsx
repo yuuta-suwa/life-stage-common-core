@@ -1,4 +1,5 @@
 import type { SceneId } from "./content";
+import { KEY_VISUALS } from "./visuals";
 
 /**
  * 旅の風景（ビジュアル指示書 §4）。SVG＋CSS アニメーションのみ（動画・WebGL・外部素材なし）。
@@ -149,6 +150,10 @@ export function Landscape({ scene, className = "" }: { scene: SceneId; className
           </g>
         ) : null}
       </svg>
+      {KEY_VISUALS[scene].src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="a0-photo" src={KEY_VISUALS[scene].src!} alt="" decoding="async" />
+      ) : null}
       <div className="a0-particles">
         {Array.from({ length: 18 }, (_, i) => (
           <span key={i} style={{ left: `${(i * 53) % 100}%`, animationDelay: `${(i * 0.9) % 9}s`, animationDuration: `${9 + (i % 5) * 2}s` }} />

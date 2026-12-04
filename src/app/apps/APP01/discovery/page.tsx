@@ -90,7 +90,7 @@ export default async function DiscoveryPage() {
               <CopyButton className="btn ghost" label="文章で共有する" text={blueprintShareText(name, bp.snapshot.payload as ReturnType<typeof buildBlueprint>)} />
               <button type="button" className="btn ghost" disabled title="準備中">画像で共有する</button>
               <PrintButton className="btn ghost" label="PDF で共有する" />
-              <Link className="btn" href="/apps/APP01/final">最終メッセージへ</Link>
+              <Link className="btn gold" href="/apps/APP01/final?celebrate=1" data-testid="a1-to-final">MY LIFE BLUEPRINT 完成｜最終メッセージへ →</Link>
             </div>
             <p className="small muted">印刷画面で「PDF に保存」を選ぶと PDF として保存できます。{COPY.irrevocable}</p>
           </>
