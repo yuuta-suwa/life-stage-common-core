@@ -66,8 +66,9 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     p.on("request", (r) => { if (r.url().includes("/auth/v1/authorize")) authUrl = r.url(); });
     await p.goto(`${BASE}/`);
     await opening(p).waitFor();
-    expect((await p.locator("#ls-op-title").innerText()).trim() === "LIFE STAGE Program", "タイトル");
-    expect((await p.locator(".ls-op-sub").innerText()).trim() === "人生創造&経営プログラム", "サブタイトル");
+    expect((await p.locator("#ls-op-title").textContent()).startsWith("LIFE STAGE Program"), "タイトル（読み上げ用。映像にも描かれている）");
+    expect((await p.locator(".ls6-sub").textContent()).trim() === "人生創造&経営プログラム", "サブタイトル");
+    expect(await p.locator("video.ls6-film").count() === 1, "映像（提供動画）");
     expect((await p.getByTestId("ls-login").innerText()).replace(/\s+/g, " ").trim() === "Login →", "Login →");
     await shot(p, "v4-01-opening-pc");
     await p.getByTestId("ls-login").click();
@@ -90,7 +91,7 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     expect(Number(await opening(p).getAttribute("data-step")) >= 1, "Login を押さずに再生が始まる");
     await opening(p).waitFor({ state: "detached", timeout: 12000 });
     const ms = Date.now() - t0;
-    expect(ms < 9000, `約 5〜6 秒で HOME（${ms}ms）`);
+    expect(ms < 11000, `映像の続き（約 7 秒）で HOME（${ms}ms）`);
     await p.getByTestId("ls-continue-cta").waitFor();
     expect(!(await p.evaluate(() => sessionStorage.getItem("ls-opening-pass"))), "印は消える（ループしない）");
     await p.reload();
@@ -116,17 +117,10 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
       await p.waitForTimeout(150);
     }
     expect(/\/account$/.test(p.url()), "HOME へ");
-    expect(seen.has(1) && seen.has(7) && seen.size >= 6, `コマ 1〜7 を再生（${[...seen].sort().join(",")}）`);
+    expect(seen.has(1) && seen.has(2), `Login の場面 → 本編を再生（${[...seen].sort().join(",")}）`);
     await p.getByTestId("ls-continue-cta").waitFor();
     expect(!auth, "Google 認証に行かない");
     expect(!(await visible(opening(p))), "HOME で OPENING を二重に出さない");
-    // 2 回目（同じ日）は短縮版
-    await p.goto(`${BASE}/`);
-    const t1 = Date.now();
-    await p.getByTestId("ls-login").click();
-    await p.waitForURL(/\/account$/, { timeout: 8000 });
-    const ms = Date.now() - t1;
-    expect(ms < 4500, `同じ日の 2 回目は短縮版（${ms}ms）`);
     await ctx.close();
   });
 
@@ -193,30 +187,28 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     await ctx.close();
   });
 
-  await step("V08 低速回線：画像が遅くても Login は最初から押せて HOME へ進む", async () => {
+  await step("V08 低速回線：映像が遅くても Login は最初から押せて HOME へ進む", async () => {
     const ctx = await loginContext(browser, U, { ...DEVICES.iphone, opening: true });
     const p = await ctx.newPage();
-    await p.route("**/v5/*", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
+    await p.route("**/v6/*", async (r) => { await new Promise((ok) => setTimeout(ok, 4000)); await r.continue(); });
     await p.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
     await p.getByTestId("ls-login").click({ timeout: 2000 });
     await p.waitForURL(/\/account$/, { timeout: 15000 });
     await ctx.close();
   });
 
-  await step("V09 画像の読み込み失敗：HTML の文字とボタンで表示し、ログインできる。動き軽減では穏やかな版を再生", async () => {
+  await step("V09 映像の読み込み失敗：HTML の文字とボタンで表示し、ログインできる（待たせずに HOME へ）", async () => {
     const ctx = await loginContext(browser, U, { ...DEVICES.iphone, reducedMotion: "reduce", opening: true });
     const p = await ctx.newPage();
-    await p.route("**/v5/*", (r) => r.abort());
+    await p.route("**/v6/*", (r) => r.abort());
     await p.goto(`${BASE}/`);
     await p.waitForTimeout(500);
-    expect(await opening(p).evaluate((el) => el.classList.contains("noimg")), "画像なし表示に切り替わる");
+    expect(await opening(p).evaluate((el) => el.classList.contains("nofilm")), "映像なし表示に切り替わる");
     expect(await p.locator("#ls-op-title").isVisible(), "タイトルが見える");
     await shot(p, "v4-09-no-images-iphone");
     await p.keyboard.press("Tab");
     expect(await p.evaluate(() => document.activeElement?.getAttribute("data-testid")) === "ls-login", "Tab で Login にフォーカス");
     await p.keyboard.press("Enter");
-    await p.waitForFunction(() => Number(document.querySelector('[data-testid="ls-opening"]')?.getAttribute("data-step")) >= 4, null, { timeout: 5000 });
-    expect(await opening(p).evaluate((el) => el.classList.contains("gentle")), "動き軽減では穏やかな版（拡大・粒子なし）で再生");
     await p.waitForURL(/\/account$/, { timeout: 10000 });
     await ctx.close();
   });
@@ -290,7 +282,7 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
       await p.waitForTimeout(2500);
       await p.getByTestId("ls-login").click();
       if (name === "pc") {
-        for (let i = 1; i <= 7; i++) {
+        for (let i = 1; i <= 3; i++) {
           await opening(p).locator(`[data-step="${i}"]`).count();
           await p.waitForFunction((n) => Number(document.querySelector('[data-testid="ls-opening"]')?.getAttribute("data-step")) >= n, i, { timeout: 8000 }).catch(() => {});
           await p.waitForTimeout(500);
