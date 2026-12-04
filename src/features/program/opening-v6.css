@@ -1,0 +1,52 @@
+/* ===== OPENING（映像版：発注者提供の映像をそのまま使う） =====
+   映像（4:3、1920×1440）を画面いっぱいに敷き、絵に描かれた Login の位置に本物のボタンを重ねる。
+   - 横長・iPad 縦：画面を覆う（はみ出した分は左右か上下を切り落とす）。タイトルと Login は映像の中央にあるので切れない。
+   - スマホ縦：覆うとタイトルが切れるため、幅を画面の 1.9 倍までに抑え、上下は空と大理石の色へなじませる。 */
+.ls6 { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: #13234a;
+  background: linear-gradient(180deg, #2f5fae 0%, #7fa6db 26%, #e9eef5 62%, #f4f1ec 100%); }
+
+.ls6-stage { --w: max(100vw, 133.334vh); position: absolute; left: 50%; top: 50%; width: var(--w); aspect-ratio: 4 / 3; transform: translate(-50%, -50%); }
+@supports (height: 100dvh) { .ls6-stage { --w: max(100vw, 133.334dvh); } }
+@media (max-aspect-ratio: 3 / 4) {
+  .ls6-stage { --w: min(190vw, 133.334vh);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%); }
+  @supports (height: 100dvh) { .ls6-stage { --w: min(190vw, 133.334dvh); } }
+}
+.ls6-film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; background: transparent; pointer-events: none; user-select: none; }
+
+/* 絵の Login（1920×1440 中 x 610–1315・y 1010–1180）にぴったり重ねる透明なボタン */
+.ls6-form { margin: 0; }
+.ls6-login { position: absolute; left: 31.8%; top: 70.1%; width: 36.7%; height: 11.8%; min-height: 44px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: box-shadow 260ms ease; }
+.ls6-login .ls6-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ls6.idle .ls6-login:hover { box-shadow: 0 0 0 2px rgba(255, 236, 190, 0.85), 0 0 36px 6px rgba(255, 226, 160, 0.6); }
+.ls6-login:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px #13234a; }
+.ls6:not(.idle) .ls6-login { pointer-events: none; }
+
+/* タイトルは映像に描かれているので、読み上げ用にだけ置く */
+.ls6 .ls6-title { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 映像が読めないとき：空の色の上に、文字とボタンを HTML で表示 */
+.ls6.nofilm .ls6-film { display: none; }
+.ls6.nofilm .ls6-title { position: absolute; left: 50%; top: 16vh; width: auto; height: auto; clip-path: none; overflow: visible; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; font-family: var(--ls-display); font-weight: 700; font-size: clamp(30px, min(6vw, 9vh), 96px); color: #fff;
+  text-shadow: 0 2px 18px rgba(19, 41, 75, 0.5); }
+.ls6.nofilm .ls6-sub { margin-top: 0.5em; font-family: var(--ls-serif); font-size: 0.32em; letter-spacing: 0.12em; }
+.ls6.nofilm .ls6-login { background: linear-gradient(180deg, #2d55a8, #183a80); border: 2px solid #d9b66c; color: #fff; }
+.ls6.nofilm .ls6-login .ls6-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-family: var(--ls-display); font-weight: 700; font-size: clamp(20px, 2.6vw, 40px); }
+.ls6:not(.nofilm) .ls6-sub { display: block; }
+
+/* 道具（スキップ・演出 OFF） */
+.ls6 .ls-op-tools { position: absolute; z-index: 3; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); bottom: auto; left: auto; display: flex; gap: 8px; }
+.ls6 .ls-op-tools button { height: 40px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #14263d; font: 600 12px var(--ls-sans, sans-serif); cursor: pointer; }
+.ls6 .ls-op-tools button.off { background: rgba(19, 35, 74, 0.82); color: #fff; border-color: rgba(19, 35, 74, 0.9); }
+
+/* 終わり：明るい光に包まれて HOME へ（暗転・白い点滅にしない） */
+.ls6-veil { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(255, 253, 246, 0.98), rgba(250, 247, 240, 0.94)); opacity: 0; transition: opacity 600ms ease; }
+.ls6.ending .ls6-veil { opacity: 1; }
+.ls6 .ls-op-wait { position: absolute; z-index: 5; left: 50%; bottom: 8vh; transform: translateX(-50%); margin: 0; font-size: 14px; color: #4a5a70; opacity: 0; transition: opacity 300ms; white-space: nowrap; }
+.ls6.ending .ls-op-wait, .ls6 .ls-op-wait:not(:empty) { opacity: 1; transition-delay: 700ms; }
+
+/* HOME での出し分け：再読み込み時（show）と Google から戻った直後（arrive）だけ表示 */
+html[data-ls-opening="arrive"] .ls-opening-gate { display: block; }
