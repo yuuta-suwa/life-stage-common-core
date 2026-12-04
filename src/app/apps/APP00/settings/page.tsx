@@ -55,7 +55,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <p className="a0-eyebrow">ACCOUNT ｜ アカウント</p>
           <p className="a0-small" style={{ marginTop: 0 }}>{access.display_name || access.email}</p>
           <div className="a0-row">
-            <Link className="a0-btn small ghost" href="/account">アカウント画面</Link>
+            <Link className="a0-btn small ghost" href="/account/mypage">MY PAGE｜アカウント・設定</Link>
             <form action={signOut}><input type="hidden" name="next" value="/login" /><SubmitButton className="a0-btn small ghost">ログアウト</SubmitButton></form>
           </div>
         </section>

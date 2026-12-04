@@ -84,7 +84,7 @@ async function main() {
   await step("本人のアカウント画面に「連携用ID」が表示される（APP03 の本人照合に使う）", async () => {
     const ctx = await loginContext(browser, USER);
     const p = await ctx.newPage();
-    await p.goto("/account");
+    await p.goto("/account/mypage");
     expect((await p.locator("main").innerText()).includes(ids[USER]), "連携用ID が表示されません");
     await ctx.close();
   });

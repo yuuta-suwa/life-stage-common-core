@@ -74,7 +74,7 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
       <Flash error={sp.error} />
       {!access.display_name?.trim() ? (
         <div className="ls-notice">
-          表示名が未設定です。メンター等に共有したとき相手に表示される名前を、<Link href="/account#settings">アカウント</Link>で設定してください（任意）。
+          表示名が未設定です。メンター等に共有したとき相手に表示される名前を、<Link href="/account/mypage">アカウント</Link>で設定してください（任意）。
         </div>
       ) : null}
       {stale ? <div className="ls-notice error">{COPY.blueprintStale}</div> : null}

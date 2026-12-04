@@ -142,7 +142,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </table>
           </div>
           <p className="small muted" style={{ marginTop: 8 }}>
-            URL を登録したアプリは、アカウント画面の「開く」から、利用権限を確認したうえでそのサイトへ移動します。外部サイト側のログイン・権限は、そのサイトの仕組みに従います。
+            URL を登録したアプリは、HOME の「開く」から、利用権限を確認したうえでそのサイトへ移動します。外部サイト側のログイン・権限は、そのサイトの仕組みに従います。
           </p>
         </>
       ) : null}

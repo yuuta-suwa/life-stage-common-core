@@ -8,7 +8,7 @@ export default async function MyPage() {
     { href: "/apps/APP01/shares", en: "SHARES", ja: "共有と返信", d: "メンター等への共有履歴・撤回・届いた返信" },
     { href: "/apps/APP01/received", en: "RECEIVED", ja: "受け取った共有", d: "担当している方から届いた共有（メンター・トレーナー・リーダー）" },
     { href: "/apps/APP01/app00", en: "FROM APP00", ja: "APP00 からの参照", d: "APP00 SELF DISCOVERY から引き継いだ内容（読み取り専用）" },
-    { href: "/account#settings", en: "ACCOUNT", ja: "アカウント・設定", d: "表示名・同意・データ出力・削除申請" },
+    { href: "/account/mypage", en: "ACCOUNT", ja: "アカウント・設定", d: "表示名・同意・データ出力・削除申請" },
   ];
   return (
     <>

@@ -1,0 +1,136 @@
+/* ===== HOME（発注者のホーム画面デザイン案） =====
+   空と未来の街の帯 → 中央にタイトル → 4 つのアプリカード → MORE APPS → MY PAGE → 大理石の床。
+   画像は装飾のみ（文字は HTML）。iPad / PC 優先、スマホでは 1〜2 列に折り返し、横にはみ出さない。 */
+.lh { position: relative; overflow-x: clip; --lh-gold: #c9a45c; --lh-gold-2: #e9cf8f; --lh-navy: #13294b; --lh-cream: #fbf8f1;
+  background: linear-gradient(180deg, #cfe3f6 0px, #eaf2fa 360px, #f6f4ef 62%, #efebe4 100%); }
+
+/* 空と街の帯（上部） */
+.lh-sky { position: absolute; inset: 0 0 auto 0; height: clamp(230px, 24vw, 400px); overflow: hidden; z-index: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 72%, transparent 100%); }
+.lh-sky img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+
+/* ヘッダー（HOME・MY PAGE を右上の紺の札に） */
+.ls-header.overlay { position: absolute; inset: 0 0 auto 0; background: transparent; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 30; }
+.ls-header.overlay .ls-brand { visibility: hidden; }
+.ls-header.overlay nav { gap: 10px; }
+.ls-header.overlay nav > a, .ls-header.overlay nav > details > summary { min-height: 44px; padding: 0 18px; border-radius: 999px; color: #fff;
+  background: linear-gradient(180deg, #1d3a68, #10234a); border: 1.5px solid var(--lh-gold); box-shadow: 0 4px 14px rgba(10, 25, 55, 0.35);
+  font-family: var(--ls-en); font-weight: 700; letter-spacing: 0.04em; }
+.ls-header.overlay nav > a:hover, .ls-header.overlay nav > details > summary:hover { background: linear-gradient(180deg, #24467c, #142b58); }
+.ls-header.overlay .ls-menu { color: var(--ls-navy); }
+
+.lh-main { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)) 24px; padding-right: max(16px, env(safe-area-inset-right)); }
+
+/* タイトル */
+.lh-title { text-align: center; padding: clamp(56px, 5vw, 64px) 0 0; min-height: clamp(150px, 15vw, 230px); }
+.lh-title h1 { margin: 0; font-family: var(--ls-en); font-weight: 700; letter-spacing: 0.02em; line-height: 1.05;
+  font-size: clamp(30px, 5.2vw, 72px); color: #e7c77e;
+  background: linear-gradient(180deg, #fff3c8 0%, #f0cf7f 45%, #c4913d 70%, #f2d891 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(70, 45, 10, 0.55)) drop-shadow(0 6px 18px rgba(8, 26, 70, 0.55)); }
+.lh-title p { margin: 8px 0 0; font-family: var(--ls-serif); font-weight: 600; color: #fff; font-size: clamp(14px, 1.9vw, 26px); letter-spacing: 0.08em;
+  text-shadow: 0 2px 10px rgba(8, 26, 70, 0.75), 0 0 2px rgba(8, 26, 70, 0.6); }
+
+/* ようこそ・続きから */
+.lh-welcome { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin: 14px auto 18px; padding: 8px 18px; width: fit-content; max-width: 100%;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(201, 164, 92, 0.55); box-shadow: 0 6px 20px rgba(20, 38, 61, 0.12);
+  font-size: 14px; color: var(--lh-navy); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.lh-welcome a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--lh-navy); color: #fff !important; text-decoration: none; font-weight: 700; font-size: 13px; }
+.lh-welcome a:hover { background: #1f3c6c; }
+
+/* 4 つのアプリカード */
+.lh-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 20px); }
+.lh-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; text-decoration: none; color: var(--lh-navy) !important;
+  background: var(--lh-cream); border: 2px solid var(--lh-gold-2); box-shadow: 0 0 0 1px rgba(201, 164, 92, 0.35) inset, 0 14px 34px rgba(20, 38, 61, 0.16), 0 0 18px rgba(255, 233, 180, 0.55);
+  transition: transform 220ms var(--ls-ease), box-shadow 220ms var(--ls-ease); }
+a.lh-card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px rgba(201, 164, 92, 0.5) inset, 0 20px 44px rgba(20, 38, 61, 0.22), 0 0 26px rgba(255, 226, 160, 0.8); }
+.lh-card.current { border-color: var(--lh-gold); }
+.lh-card.off { filter: saturate(0.6); opacity: 0.8; }
+.lh-art { display: block; aspect-ratio: 311 / 178; overflow: hidden; background: #cfe0f0; }
+.lh-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lh-body { display: flex; flex-direction: column; flex: 1; padding: 14px 18px 16px; }
+.lh-code { font-family: var(--ls-display); font-weight: 700; font-variant-numeric: lining-nums; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; }
+.lh-en { margin-top: 4px; font-family: var(--ls-en); font-weight: 600; font-size: clamp(11px, 1vw, 14px); letter-spacing: 0.04em; }
+.lh-ja { font-family: var(--ls-serif); font-weight: 700; font-size: clamp(17px, 1.5vw, 21px); padding-bottom: 10px; border-bottom: 1px solid rgba(201, 164, 92, 0.5); }
+.lh-desc { margin-top: 10px; font-family: var(--ls-serif); font-size: 13.5px; line-height: 1.75; color: #2f3f55; flex: 1; }
+.lh-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.lh-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 16px; border-radius: 999px; font-family: var(--ls-serif); font-weight: 700; font-size: 15px; white-space: nowrap; }
+.lh-pill.doing { background: linear-gradient(180deg, #fbe9b4, #efcd7b); color: #5e4310; border: 1px solid #d8b35e; }
+.lh-pill.done { background: #dcefd9; color: #2b6e35; }
+.lh-pill.none { background: #e5e8ee; color: #3b4a60; }
+.lh-go { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #2a4f86, #0f2246 70%); border: 2px solid var(--lh-gold-2); box-shadow: 0 6px 14px rgba(10, 25, 55, 0.35); }
+
+/* MORE APPS の見出し（左右に金の線） */
+.lh-sec { display: flex; align-items: center; justify-content: center; gap: 14px; margin: clamp(26px, 3vw, 40px) 0 16px; color: var(--lh-navy); font-weight: 400; }
+.lh-sec::before, .lh-sec::after { content: ""; flex: 1; max-width: 260px; height: 2px; background: linear-gradient(90deg, transparent, var(--lh-gold)); }
+.lh-sec::after { background: linear-gradient(270deg, transparent, var(--lh-gold)); }
+.lh-sec b { font-family: var(--ls-en); font-size: clamp(22px, 2.6vw, 34px); letter-spacing: 0.03em; }
+.lh-sec span { font-family: var(--ls-serif); font-weight: 700; font-size: clamp(16px, 1.8vw, 24px); padding-left: 14px; border-left: 2px solid var(--lh-navy); line-height: 1.1; }
+
+/* その他のアプリ */
+.lh-more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 20px); }
+.lh-mini { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; overflow: hidden; border-radius: 20px; background: var(--lh-cream);
+  border: 2px solid var(--lh-gold-2); box-shadow: 0 0 0 1px rgba(201, 164, 92, 0.3) inset, 0 10px 26px rgba(20, 38, 61, 0.14); }
+.lh-mart { grid-column: 1 / -1; display: block; aspect-ratio: 312 / 94; overflow: hidden; background: linear-gradient(135deg, #dbe8f4, #f3ead4); }
+.lh-mart img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lh-mbody { display: flex; flex-direction: column; justify-content: center; padding: 10px 6px 14px 18px; min-width: 0; }
+.lh-men { font-family: var(--ls-en); font-weight: 700; font-size: clamp(13px, 1.2vw, 16px); line-height: 1.25; color: var(--lh-navy); overflow-wrap: anywhere; }
+.lh-mja { margin-top: 4px; font-family: var(--ls-serif); font-weight: 700; font-size: 14px; color: var(--lh-navy); }
+.lh-mja small { display: block; font-size: 12px; font-weight: 600; }
+.lh-mext { margin-top: 2px; font-size: 11.5px; color: #5a6578; }
+.lh-open, .lh-mstate { align-self: end; margin: 0 14px 14px 0; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 16px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--ls-serif); font-weight: 700; font-size: 14px; }
+.lh-open { color: var(--lh-navy) !important; text-decoration: none; background: #fff; border: 1.5px solid var(--lh-navy); }
+.lh-open:hover { background: var(--lh-navy); color: #fff !important; }
+.lh-mstate { color: #5a6578; background: #eceef2; font-size: 13px; }
+.lh-mini.off .lh-mart img { filter: saturate(0.7); opacity: 0.85; }
+
+/* MY PAGE（大きな紺の札） */
+.lh-mypage { display: flex; align-items: center; justify-content: center; gap: 12px; width: min(560px, 100%); min-height: 66px; margin: clamp(26px, 3vw, 40px) auto 0; padding: 0 28px;
+  border-radius: 999px; text-decoration: none; color: #fff !important; background: linear-gradient(180deg, #24467c 0%, #10234a 100%);
+  border: 2px solid var(--lh-gold-2); box-shadow: 0 0 0 4px rgba(201, 164, 92, 0.25), 0 14px 30px rgba(10, 25, 55, 0.35); }
+.lh-mypage:hover { background: linear-gradient(180deg, #2b5290 0%, #142b58 100%); }
+.lh-mypage svg:first-child { color: var(--lh-gold-2); flex: none; }
+.lh-mypage b { font-family: var(--ls-en); font-size: clamp(20px, 2.4vw, 28px); letter-spacing: 0.03em; }
+.lh-mypage span:not(.lh-sep) { font-family: var(--ls-serif); font-weight: 600; font-size: 15px; }
+.lh-mypage .lh-sep { width: 1.5px; height: 24px; background: rgba(255, 255, 255, 0.7); }
+.lh-mypage svg:last-child { margin-left: auto; }
+
+/* 大理石の床（下部） */
+.lh-floor { position: relative; z-index: 0; margin-top: -40px; height: clamp(110px, 12vw, 200px); overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 40%); mask-image: linear-gradient(180deg, transparent 0%, #000 40%); }
+.lh-floor img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
+
+/* iPad 縦・小さめの画面：2 列 */
+@media (max-width: 1080px) {
+  .lh-apps, .lh-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* スマホ：アプリカードは横長（絵を左に）、その他は 1 列 */
+@media (max-width: 600px) {
+  .ls-header.overlay nav > a, .ls-header.overlay nav > details > summary { padding: 0 14px; }
+  .lh-title { padding-top: 64px; min-height: 0; }
+  .lh-apps, .lh-more { grid-template-columns: minmax(0, 1fr); }
+  .lh-card { flex-direction: row; border-radius: 18px; }
+  .lh-art { width: 36%; aspect-ratio: auto; flex: none; }
+  .lh-body { padding: 12px 14px; min-width: 0; }
+  .lh-desc { font-size: 12.5px; }
+  .lh-desc br { display: none; }
+  .lh-go { width: 42px; height: 42px; }
+  .lh-sec { gap: 10px; }
+  .lh-sec span { padding-left: 10px; }
+  .lh-mypage { gap: 10px; padding: 0 18px; }
+  .lh-mypage span:not(.lh-sep) { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .lh-card { transition: none; } a.lh-card:hover { transform: none; } }
+/* とても狭い画面（〜360px）：副題・見出し・MY PAGE を 1 行に収める */
+.lh-title p { text-wrap: balance; }
+.lh-sec b, .lh-sec span, .lh-mypage b, .lh-mypage span { white-space: nowrap; }
+@media (max-width: 360px) {
+  .lh-title p { font-size: 12px; letter-spacing: 0.02em; }
+  .lh-sec b { font-size: 19px; }
+  .lh-sec span { font-size: 14px; }
+  .lh-sec::before, .lh-sec::after { min-width: 12px; }
+  .lh-mypage { padding: 0 14px; gap: 8px; }
+  .lh-mypage b { font-size: 18px; }
+  .lh-mypage span:not(.lh-sep) { font-size: 12px; }
+}
