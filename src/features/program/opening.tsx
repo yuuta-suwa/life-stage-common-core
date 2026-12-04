@@ -105,7 +105,11 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
 
   useEffect(() => {
     const v = film.current;
-    if (v && v.error) setFilmOk(false);
+    // <source> が両方とも読めなかったとき（video 自体の error は出ない）。読み込み前（ハイドレーション前）に失敗していた場合も拾う
+    const noFilm = () => setFilmOk(false);
+    const last = v?.querySelector("source:last-of-type");
+    last?.addEventListener("error", noFilm);
+    if (v && (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)) noFilm();
     let resume = false;
     const onVis = () => {
       const f = film.current;
@@ -119,7 +123,7 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
       if (readStill()) finish();
       else { play(SPLIT, finish); later(WATCHDOG, finish); }
     }
-    return () => { document.removeEventListener("visibilitychange", onVis); clear(); };
+    return () => { document.removeEventListener("visibilitychange", onVis); last?.removeEventListener("error", noFilm); clear(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
