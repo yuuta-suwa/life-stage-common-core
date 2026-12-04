@@ -25,7 +25,9 @@ export const ARRIVE_PREFIX = "e:";
 
 /** 発注者提供の映像（本が開く → 本の中の世界 → 未来の街 → LIFE STAGE APP / LET'S START）を 2 本つないだもの（7.5 秒）。
  *  音：1 本目の映像の音楽に、2 本目（無音）用の締めの和音と鐘を同じ調で合成してつないだもの */
-const FILM = { mp4: "/v6/opening.mp4", webm: "/v6/opening.webm", poster: "/v6/poster.webp" };
+const FILM = { mp4: "/v6/opening.mp4", webm: "/v6/opening.webm" };
+/** 発注者提供の正式なログイン画面（待機中に表示。Login を押して映像が動き出したら消す） */
+const COVER = { webp: "/v6/login.webp", jpg: "/v6/login.jpg" };
 /** 映像の長さ（秒）と、Login を押す場面の終わり（秒）。未ログインはここまで見せて Google 認証へ、戻ったらここから続きを再生 */
 const LENGTH = 7.5;
 const SPLIT = 0.7;
@@ -34,7 +36,7 @@ const WATCHDOG = (LENGTH + 5) * 1000;
 
 /**
  * 共通 OPENING（映像版）。
- * - 待機：映像の 1 コマ目（タイトルと Login が描かれた絵）。絵の Login の位置に本物のボタンを重ねる。
+ * - 待機：発注者提供の正式なログイン画面（静止画）。絵の Login の位置に本物のボタンを重ねる。押すと映像が始まる。
  * - Login 後：有効なセッション＋利用可能（active）のときだけ映像を最後まで再生して HOME へ。
  *   未ログインは Login を押す場面（0.7 秒）だけ再生して既存の Google 認証へ。戻った HOME で続きを 1 回だけ再生する。
  * - 演出 OFF のときは再生しない。スキップ可。タブが隠れている間は止める。
@@ -59,6 +61,11 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
   const [step, setStep] = useState(arrive ? 2 : 0);
   const [leaving, setLeaving] = useState(false);
   const [filmOk, setFilmOk] = useState(true);
+  /** 正式なログイン画面の画像が読めたか（読めないときは HTML の文字とボタンで表示） */
+  const [coverOk, setCoverOk] = useState(true);
+  /** 映像が実際に動き出したか（動き出したらログイン画面の画像を消す） */
+  const [rolling, setRolling] = useState(arrive);
+  const cover = useRef<HTMLImageElement>(null);
   const still = useSyncExternalStore(subscribeStill, readStill, () => false);
   const sound = useSyncExternalStore(subscribeStill, readSound, () => true);
   /** ブラウザの決まりで音を出せず、無音で再生している（タップで音を出せる） */
@@ -110,6 +117,8 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     const last = v?.querySelector("source:last-of-type");
     last?.addEventListener("error", noFilm);
     if (v && (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)) noFilm();
+    const img = cover.current;
+    if (img && img.complete && img.naturalWidth === 0) setCoverOk(false);
     let resume = false;
     const onVis = () => {
       const f = film.current;
@@ -170,27 +179,37 @@ export function Opening({ mode, authed, dest, googleAction, onDone, arrive = fal
     later(SPLIT * 1000, submit);
   };
 
-  const cls = ["ls6", still ? "ls-still" : "", playing ? "playing" : "", step === 3 ? "ending" : "", filmOk ? "" : "nofilm", step === 0 ? "idle" : ""].filter(Boolean).join(" ");
+  const cls = ["ls6", still ? "ls-still" : "", playing ? "playing" : "", step === 3 ? "ending" : "", filmOk ? "" : "nofilm", coverOk ? "" : "nocover", step === 0 ? "idle" : ""].filter(Boolean).join(" ");
+  const coverGone = rolling && playing && filmOk;
   const status = leaving && !authed ? "Google のログイン画面に移動しています…" : step === 3 ? "HOME を開いています…" : "";
 
   return (
     <div className={cls} role="dialog" aria-modal={mode === "gate" ? true : undefined} aria-labelledby="ls-op-title" data-testid="ls-opening" data-step={step}>
       <div className="ls6-stage">
-        <video ref={film} className="ls6-film" poster={FILM.poster} muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback
-          aria-hidden="true" tabIndex={-1} onEnded={finish} onError={() => { setFilmOk(false); if (playing) finish(); }}>
+        <video ref={film} className="ls6-film" muted playsInline preload="auto" disablePictureInPicture disableRemotePlayback
+          aria-hidden="true" tabIndex={-1} onEnded={finish} onPlaying={() => setRolling(true)} onError={() => { setFilmOk(false); if (playing) finish(); }}>
           <source src={FILM.mp4} type="video/mp4" />
           <source src={FILM.webm} type="video/webm" />
         </video>
-        {/* 絵に描かれた Login の位置に本物のボタンを重ねる（読み込み前から押せる） */}
-        <form className="ls6-form" action={googleAction}>
-          <input type="hidden" name="next" value={dest} />
-          <button ref={submitter} type="submit" hidden tabIndex={-1} aria-hidden="true" />
-          <button type="button" className="ls6-login" onClick={login} disabled={leaving} data-testid="ls-login" aria-label="Login">
-            <span className="ls6-label">Login <span aria-hidden="true">→</span></span>
-          </button>
-        </form>
       </div>
-      <h1 className="ls-op-title ls6-title" id="ls-op-title">LIFE STAGE Program<span className="ls6-sub">人生創造&amp;経営プログラム</span></h1>
+      {/* 正式なログイン画面。映像が動き出すまで上に置き、動き出したら溶かすように消す */}
+      <div className={coverGone ? "ls6-cover gone" : "ls6-cover"} data-testid="ls-cover">
+        <div className="ls6-cstage">
+          <picture>
+            <source srcSet={COVER.webp} type="image/webp" />
+            <img ref={cover} className="ls6-cimg" src={COVER.jpg} alt="" fetchPriority="high" decoding="async" draggable={false} onError={() => setCoverOk(false)} />
+          </picture>
+          {/* 絵に描かれた Login の位置に本物のボタンを重ねる（読み込み前から押せる） */}
+          <form className="ls6-form" action={googleAction}>
+            <input type="hidden" name="next" value={dest} />
+            <button ref={submitter} type="submit" hidden tabIndex={-1} aria-hidden="true" />
+            <button type="button" className="ls6-login" onClick={login} disabled={leaving} data-testid="ls-login" aria-label="Login">
+              <span className="ls6-label">Login <span aria-hidden="true">→</span></span>
+            </button>
+          </form>
+        </div>
+      </div>
+      <h1 className="ls-op-title ls6-title" id="ls-op-title">LIFE STAGE Program<span className="ls6-sub">あなたのための人生創造&amp;人生経営プログラム</span></h1>
       <div className="ls-op-tools">
         {playing && silenced ? <button type="button" onClick={unmute} data-testid="ls-unmute">音を出す</button> : null}
         {playing ? <button type="button" onClick={finish} data-testid="ls-skip">スキップ</button> : null}
