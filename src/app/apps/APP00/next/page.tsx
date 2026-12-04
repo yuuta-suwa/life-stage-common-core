@@ -67,11 +67,19 @@ export default async function NextPage({ searchParams }: { searchParams: Promise
             </form>
           )}
         </section>
-        <div className="a0-row" style={{ marginTop: 16 }}>
-          {hasApp01 ? <Link className="a0-btn navy" href="/apps/APP01">APP01 をひらく</Link> : null}
-          <Link className="a0-btn ghost" href={`${A0}/book`}>BOOK を見る</Link>
-          <Link className="a0-btn ghost" href={A0}>HOME</Link>
-        </div>
+        <section className="a0-next-journey" aria-labelledby="a0-nj" data-testid="a0-next-journey">
+          <p className="a0-eyebrow">NEXT JOURNEY</p>
+          <h2 id="a0-nj" className="a0-title-en">APP01｜THE FINAL DISCOVERY</h2>
+          <p style={{ fontFamily: "var(--a0-serif)", fontSize: 18, margin: "6px 0 14px" }}>自分を知る旅から、自分が望む人生を描く旅へ。</p>
+          <div className="a0-row">
+            <Link className="a0-btn" href={`${A0}/book`}>MY SELF DISCOVERY BOOKを見る</Link>
+            {hasApp01
+              ? <Link className="a0-btn gold" href="/apps/APP01" data-testid="a0-start-app01">APP01を始める →</Link>
+              : <span className="a0-small">APP01 の利用権限がまだありません（管理者にご確認ください）</span>}
+            <Link className="a0-btn" href={A0}>HOMEへ戻る</Link>
+          </div>
+          <p className="a0-small" style={{ margin: "12px 0 0" }}>APP01 への移行はあなたの選択です。上の「APP01 に引き継ぐ」を行わなくても APP01 は始められます。引き継いだ内容が APP01 の回答を上書きすることはありません。</p>
+        </section>
       </main>
     </>
   );

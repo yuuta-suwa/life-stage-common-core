@@ -8,9 +8,11 @@ import { COPY, FINAL_MESSAGE } from "@/features/app01/copy";
 import { loadApp03Transfer, loadBlueprintState, loadStageRows } from "@/features/app01/data";
 import { isBlueprintStale, stageStates } from "@/features/app01/logic";
 import { handoffToApp02, handoffToApp03, retryHandoff, retryHandoffApp03 } from "../actions";
+import { ClearFx } from "@/features/app01/clear-fx";
+import { xp } from "@/features/app01/logic";
 
 /** 承認済み最終メッセージ（仕様 §9・変更禁止）と APP02 への引き継ぎ（§10） */
-export default async function FinalPage({ searchParams }: { searchParams: Promise<{ error?: string; transfer?: string; transfer3?: string }> }) {
+export default async function FinalPage({ searchParams }: { searchParams: Promise<{ error?: string; transfer?: string; transfer3?: string; celebrate?: string }> }) {
   const access = await requirePage({ kind: "app", code: "APP01" }, "/apps/APP01/final");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -19,9 +21,14 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
   const stale = isBlueprintStale(stageStates(rows), true);
   const transfer3 = await loadApp03Transfer(supabase, snapshot.id);
   const hasApp02 = access.apps.some((a) => a.code === "APP02" && a.granted);
+  // APP02 を開始済みか（APP02 の権限がある本人のみ読める。開始済みなら「続ける」）
+  const app02Started = hasApp02
+    ? Boolean((await supabase.from("app02_workspace").select("user_id").limit(1)).data?.length)
+    : false;
 
   return (
     <>
+      {sp.celebrate === "1" ? <ClearFx stage={10} final xp={xp(rows).xp} message="自分の人生の目的地が、明確になりました。" /> : null}
       <article className="final-message">
         {FINAL_MESSAGE.map((para, i) => (
           <p key={i} className={i < 2 ? "final-head" : i === FINAL_MESSAGE.length - 1 ? "final-next" : undefined}>
@@ -29,6 +36,22 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
           </p>
         ))}
       </article>
+
+      {/* Ver.2.0：承認済みの最終メッセージ（上）は変更せず、APP02 への案内を追加する。移行は本人の選択 */}
+      <section className="v2-next no-print" aria-labelledby="a1-next-stage" data-testid="a1-next-stage">
+        <p className="v2-eyebrow">NEXT STAGE｜APP02</p>
+        <h2 id="a1-next-stage">SELF-REALIZATION ENGINE</h2>
+        <p>人生を描くことから、人生を実現するための成長戦略へ。</p>
+        <p>あなたが描いた人生を実現するために、これからどのような力を身につけ、どのように成長していくのか。</p>
+        <p>次のクエストで、あなた自身の成長戦略を描いていきましょう。</p>
+        <div className="v2-actions">
+          {hasApp02
+            ? <Link className="ls-btn gold" href="/apps/APP02" data-testid="a1-start-app02">{app02Started ? "APP02を続ける" : "APP02を始める"} →</Link>
+            : <span className="v2-pill warn" data-testid="a1-app02-denied">APP02 の利用権限がまだ付与されていません。管理者にお問い合わせください。</span>}
+          <Link className="ls-btn ghost" href="/apps/APP01">APP01ホームへ戻る</Link>
+        </div>
+        <p className="ls-small" style={{ marginTop: 10, color: "#cfdcef" }}>APP02 へ進まなくても、APP01 の修了状態はそのまま保持されます。人生設計の APP02 への引き継ぎは、下の「引き継ぎ」で本人が確認してから行います（APP02 の既存の計画は自動では上書きされません）。</p>
+      </section>
 
       <div className="card no-print">
         <h2 className="section-title">APP02<span>｜SELF-REALIZATION ENGINE への引き継ぎ</span></h2>

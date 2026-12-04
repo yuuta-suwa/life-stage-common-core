@@ -33,19 +33,20 @@ describe("APP01 回答の保存と確定", () => {
     expect((await save(u.id, 2, { q1: "200000" })).changed).toBe(true);
   });
 
-  it("確定後に編集すると draft に戻り、確定済みの後続 LEVEL は要再確認。再確定で版が増え履歴を保持", async () => {
+  it("確定後に編集すると draft に戻り、依存関係にある確定済み LEVEL だけが要確認。再確定で版が増え履歴を保持", async () => {
     const u = await invitedUser(root.id, ["APP01"]);
     await completeTo(u.id, 3);
     await save(u.id, 1, { q1: "変更後" });
     const rows = await selectAs<{ stage_no: number; status: string; needs_recheck: boolean; version: number }>(
       u.id, "select stage_no, status, needs_recheck, version from public.app01_stage_answers order by stage_no");
+    // LEVEL01（願望）の変更は LEVEL03（ビジョン）を要確認にするが、LEVEL02（家計簿）は戻さない
     expect(rows).toEqual([
       { stage_no: 1, status: "draft", needs_recheck: false, version: 1 },
-      { stage_no: 2, status: "confirmed", needs_recheck: true, version: 1 },
+      { stage_no: 2, status: "confirmed", needs_recheck: false, version: 1 },
       { stage_no: 3, status: "confirmed", needs_recheck: true, version: 1 },
     ]);
     expect(await confirm(u.id, 1)).toMatchObject({ version: 2, first_time: false });
-    expect(await confirm(u.id, 2)).toMatchObject({ version: 2, changed: true }); // 要再確認の解消
+    expect(await confirm(u.id, 3)).toMatchObject({ version: 2, changed: true }); // 要確認の解消
     const hist = await selectAs<{ stage_no: number; version: number; answers: { q1: string } }>(
       u.id, "select stage_no, version, answers from public.app01_stage_history where stage_no = 1 order by version");
     expect(hist.map((h) => h.answers.q1)).toEqual(["stage 1", "変更後"]);
@@ -67,6 +68,42 @@ describe("APP01 回答の保存と確定", () => {
     expect((await confirm(u.id, 10)).changed).toBe(true);
     const logs = await sql("select * from public.audit_logs where actor_id = $1 and action = 'app01.stage.confirm'", [u.id]);
     expect(logs.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("Ver.2.0：修了後の個別編集は他の LEVEL を一律に要確認へ戻さない（画像のみの変更は再確認不要）", async () => {
+    const u = await invitedUser(root.id, ["APP01"]);
+    await completeTo(u.id, 10);
+    await save(u.id, 3, { q1: "画像差し替え" });
+    await save(u.id, 4, { q1: "目的の表記修正" });
+    const rows = await selectAs<{ stage_no: number; needs_recheck: boolean; first_confirmed_at: string | null }>(
+      u.id, "select stage_no, needs_recheck, first_confirmed_at from public.app01_stage_answers order by stage_no");
+    expect(rows.filter((r) => r.needs_recheck)).toEqual([]);
+    expect(rows.every((r) => r.first_confirmed_at)).toBe(true); // 初回修了履歴は保持
+    await save(u.id, 2, { q1: "目標金額の変更" });
+    const re = await selectAs<{ stage_no: number }>(u.id, "select stage_no from public.app01_stage_answers where needs_recheck order by stage_no");
+    expect(re.map((r) => r.stage_no)).toEqual([5, 9]);
+    // 再確定・連打で XP の根拠（初回確定日時）は変わらない
+    const before = await sql<{ first_confirmed_at: string }>("select first_confirmed_at from public.app01_stage_answers where user_id = $1 and stage_no = 3", [u.id]);
+    await confirm(u.id, 3); await confirm(u.id, 3);
+    const after = await sql<{ first_confirmed_at: string }>("select first_confirmed_at from public.app01_stage_answers where user_id = $1 and stage_no = 3", [u.id]);
+    expect(after[0].first_confirmed_at).toEqual(before[0].first_confirmed_at);
+  });
+
+  it("Ver.2.0：画像生成アシストの入力途中の内容は本人だけが保存・閲覧でき、回答の確定状態に影響しない", async () => {
+    const u = await invitedUser(root.id, ["APP01"]);
+    const other = await invitedUser(root.id, ["APP01"]);
+    const noApp = await invitedUser(root.id, ["APP02"]);
+    await completeTo(u.id, 3);
+    await rpc(u.id, "app01_save_vision_workspace", ["q9-0", { scene: "海辺" }, "プロンプト"]);
+    await rpc(u.id, "app01_save_vision_workspace", ["q9-0", { scene: "自宅" }, "更新"]);
+    const mine = await selectAs<{ desire_id: string; prompt: string }>(u.id, "select desire_id, prompt from public.app01_vision_workspace");
+    expect(mine).toEqual([{ desire_id: "q9-0", prompt: "更新" }]);
+    expect(await selectAs(other.id, "select * from public.app01_vision_workspace")).toEqual([]);
+    await expectFail(rpc(noApp.id, "app01_save_vision_workspace", ["q9-0", {}, ""]), "APP_ACCESS_DENIED");
+    await expectFail(rpc(u.id, "app01_save_vision_workspace", ["../x", {}, ""]), "INVALID_REQUEST");
+    await expectFail(as(u.id, (c) => c.query("insert into public.app01_vision_workspace(user_id, desire_id) values ($1, 'x')", [u.id])), "permission denied");
+    const st = await selectAs<{ status: string }>(u.id, "select status from public.app01_stage_answers where stage_no = 3");
+    expect(st[0].status).toBe("confirmed");
   });
 
   it("入力検証：範囲外 LEVEL・オブジェクト以外・巨大データ", async () => {

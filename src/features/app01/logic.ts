@@ -131,12 +131,22 @@ export const yenText = (n: number | null) => (n === null ? "未入力" : `${n.to
 // ---------------------------------------------------------------------
 // LEVEL03 ビジョンボード
 // ---------------------------------------------------------------------
-export type VisionImage = { key: string; desire?: string; when?: string; who?: string; feeling?: string; caption?: string };
+export type VisionImage = {
+  key: string; desire?: string; when?: string; who?: string; feeling?: string; caption?: string;
+  /** Ver.2.0：願望 ID（LEVEL01 の願望と紐づけ）・メイン画像・生成時の指示文・登録日時 */
+  desire_id?: string; main?: boolean; prompt?: string; added_at?: string;
+};
 export function visionImages(a: Answers): VisionImage[] {
   const imgs = Array.isArray(a.images) ? a.images : [];
   return imgs
     .filter((i): i is Record<string, unknown> => typeof i === "object" && i !== null && typeof (i as { key?: unknown }).key === "string")
-    .map((i) => ({ key: String(i.key), desire: str(i.desire), when: str(i.when), who: str(i.who), feeling: str(i.feeling), caption: str(i.caption) }));
+    .map((i) => ({
+      key: String(i.key), desire: str(i.desire), when: str(i.when), who: str(i.who), feeling: str(i.feeling), caption: str(i.caption),
+      ...(str(i.desire_id) ? { desire_id: str(i.desire_id) } : {}),
+      ...(i.main === true ? { main: true } : {}),
+      ...(str(i.prompt) ? { prompt: str(i.prompt) } : {}),
+      ...(str(i.added_at) ? { added_at: str(i.added_at) } : {}),
+    }));
 }
 
 /** Storage のパスが本人の APP01 フォルダ内であることを確認（他人のファイル参照を防ぐ） */

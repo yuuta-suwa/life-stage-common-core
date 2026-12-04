@@ -1,0 +1,69 @@
+/* =====================================================================
+   APP00 SELF DISCOVERY ｜ Ver.2.0 ビジュアル刷新（ビジュアルデザイン・UI・UX全面改善指示書 Ver.2.0）
+   ロイヤルブルー／ディープネイビー／シャンパンゴールド／アイボリー・白／淡いブルー／自然光。
+   ゴールドは重要な発見・達成・選択中の項目に限定する。教育内容・入力・保存には一切影響しない（見た目のみ）。
+   ===================================================================== */
+.a0-root {
+  --a0-navy: #13294b;
+  --a0-royal: #1f4fa3;
+  --a0-midnight: #0c1c36;
+  --a0-gold: #c9b27c;
+  --a0-gold-soft: #ecdfbf;
+  --a0-gold-ink: #7a5f2c;
+  --a0-ivory: #fbf8f1;
+  --a0-sky: #eaf2fb;
+  --a0-sage: #2f5d9a;      /* 旧：セージ緑 → 落ち着いたブルーへ統一 */
+  --a0-sage-ink: #1f4fa3;
+  --a0-text: #17243a;
+  --a0-muted: #536175;
+  --a0-panel: rgba(255, 254, 251, 0.9);
+  --a0-line: rgba(19, 41, 75, 0.12);
+  --a0-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 18px 46px rgba(19, 41, 75, 0.10);
+  background: var(--a0-ivory);
+}
+body:has(.a0-root) { background: var(--a0-ivory, #fbf8f1); }
+
+/* 文字：英語はセリフ体、日本語本文はゴシック、重要なメッセージは明朝 */
+.a0-root .a0-title-en { color: var(--a0-navy); letter-spacing: 0.1em; font-weight: 600; }
+.a0-root .a0-title { color: var(--a0-navy); }
+.a0-root .a0-eyebrow { color: var(--a0-gold-ink); letter-spacing: 0.3em; }
+
+/* パネル：上質な紙。金の細い罫線は控えめに */
+.a0-root .a0-panel { background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(252,249,242,0.92)); border: 1px solid var(--a0-line); box-shadow: var(--a0-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.a0-root .a0-panel.ivory { background: linear-gradient(180deg, #fffdf8, #f8f2e4); border-color: rgba(201,178,124,0.45); }
+
+/* ボタン：主操作はロイヤルブルー〜ネイビー（金は達成・選択に限定） */
+.a0-root .a0-btn { border-color: rgba(19,41,75,0.18); color: var(--a0-navy); background: rgba(255,255,255,0.92); }
+.a0-root .a0-btn.primary { color: #fff; background: linear-gradient(135deg, #1f4fa3 0%, #173d7e 55%, #13294b 100%); box-shadow: 0 10px 26px rgba(19, 41, 75, 0.28), inset 0 1px 0 rgba(255,255,255,0.18); }
+.a0-root .a0-btn.primary:hover { filter: brightness(1.06); }
+.a0-root .a0-btn.navy { background: var(--a0-navy); color: #fff; border-color: var(--a0-navy); }
+.a0-root .a0-btn.gold { color: var(--a0-midnight); background: linear-gradient(135deg, #f1e6c8, #d9c391 60%, #c9b27c); border: 0; }
+.a0-root .a0-chip.gold { background: linear-gradient(135deg, #f6ecd3, #e6d3a3); color: var(--a0-gold-ink); border-color: rgba(201,178,124,0.6); }
+.a0-root .a0-chip.navy { background: #eaf1fb; color: var(--a0-navy); border-color: rgba(31,79,163,0.25); }
+
+/* 風景：写真のような奥行き（粒子・周辺減光・自然光）。実写キービジュアルがある場合は上に重ねる */
+.a0-root .a0-landscape::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(255,250,236,0.0) 40%, rgba(19,41,75,0.10) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1  0 0 0 0 0.12  0 0 0 0 0.18  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply; }
+.a0-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: a0-kenburns 28s ease-in-out infinite alternate; }
+@keyframes a0-kenburns { from { transform: scale(1.02); } to { transform: scale(1.08) translate(-1%, -1%); } }
+.a0-still .a0-photo { animation: none; }
+@media (prefers-reduced-motion: reduce) { .a0-photo { animation: none; } }
+
+/* HOME：物語の入口 */
+.a0-home-head { display: grid; gap: 4px; }
+.a0-home-head .a0-app { font-family: var(--a0-en); font-size: 13px; letter-spacing: 0.26em; color: var(--a0-gold-ink); margin: 0; }
+.a0-home-head .a0-tagline { font-family: var(--a0-serif); font-size: clamp(16px, 2.2vw, 20px); color: var(--a0-navy); margin: 2px 0 0; }
+.a0-home-status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.a0-home-status span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.88); border: 1px solid var(--a0-line); font-size: 13px; color: var(--a0-navy); }
+.a0-home-status span b { font-family: var(--a0-en); letter-spacing: 0.06em; }
+
+/* NEXT JOURNEY（APP01 への案内） */
+.a0-next-journey { margin-top: 16px; padding: clamp(20px, 3.4vw, 32px); border-radius: 22px; color: #fff; background: linear-gradient(135deg, #13294b 0%, #1f4fa3 70%, #2f6bc4 100%); box-shadow: 0 20px 50px rgba(19,41,75,0.25); }
+.a0-next-journey .a0-eyebrow { color: #e9d3a1; }
+.a0-next-journey .a0-title-en { color: #fff; font-size: clamp(24px, 3.6vw, 38px); }
+.a0-next-journey p { color: #dfe8f6; }
+.a0-next-journey .a0-btn { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.4); }
+.a0-next-journey .a0-btn.gold { color: var(--a0-midnight); background: linear-gradient(135deg, #f1e6c8, #d9c391 60%, #c9b27c); border: 0; }

@@ -11,6 +11,9 @@ import { Horizon } from "@/features/program/horizon";
 import { JourneyMap, LEVEL_SHORT } from "@/features/app01/journey-map";
 import { BOOK_ITEMS } from "@/features/app01/book-items";
 import { startQuest } from "./actions";
+import { signedVisionUrls } from "@/features/app01/data";
+import { visionImages, isOwnVisionKey } from "@/features/app01/logic";
+import { desiresFrom, imageDesireId, isCompleted } from "@/features/app01/v2";
 
 
 export default async function App01Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -51,6 +54,11 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
   const started = rows.length > 0;
   const stale = isBlueprintStale(states, Boolean(bp.snapshot));
   const done = Object.values(states).filter((x) => x === "confirmed").length;
+  if (isCompleted(rows)) {
+    return <CompletedHome userId={access.user_id!} hasApp02={access.apps.some((a) => a.code === "APP02" && a.granted)}
+      xpValue={score.xp} recheck={Object.values(states).filter((x) => x === "recheck").length} stale={stale}
+      confirmed={answersByStage(latest)} supabase={supabase} />;
+  }
   const resumeStageDef = STAGES.find((x) => x.no === resume)!;
   const confirmed = answersByStage(latest);
   // これまでの発見：本人が確定した内容だけ（未確定は表示しない）
@@ -133,6 +141,94 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
       <p className="ls-small ls-sub" style={{ marginTop: 16 }}>
         確定後もいつでも編集できます。編集するとその LEVEL は下書きに戻り、確定済みの後続 LEVEL は「再確認が必要」になります。ランキングや未達ペナルティはありません。
       </p>
+    </>
+  );
+}
+
+/** 10ステージ修了後の HOME（Ver.2.0 §16）：人生設計の成果を中心に、ビジョンボード・成果物・ステージ管理・APP02 への導線 */
+async function CompletedHome(props: {
+  userId: string; hasApp02: boolean; xpValue: number; recheck: number; stale: boolean;
+  confirmed: Record<number, Record<string, unknown>>; supabase: Awaited<ReturnType<typeof createClient>>;
+}) {
+  const { confirmed, supabase } = props;
+  const desires = desiresFrom(confirmed[1]);
+  const imgs = visionImages(confirmed[3] ?? {}).filter((i) => isOwnVisionKey(i.key, props.userId));
+  // 願望ごとのメイン画像を優先し、最大 5 枚
+  const picked = [...imgs].sort((a, b) => Number(Boolean(b.main)) - Number(Boolean(a.main))).slice(0, 5);
+  const urls = await signedVisionUrls(supabase, picked.map((i) => i.key));
+  const started = props.hasApp02 ? Boolean((await supabase.from("app02_workspace").select("user_id").limit(1)).data?.length) : false;
+  const purpose = str(confirmed[4]?.q6);
+  return (
+    <>
+      <section className="v2-home-hero" data-testid="a1-home-completed">
+        <p className="v2-eyebrow">APP01</p>
+        <h1 className="v2-title">THE FINAL DISCOVERY</h1>
+        <p className="ls-serif" style={{ margin: 0, color: "#24405f" }}>YOUR LIFE. YOUR QUEST.</p>
+        <div className="v2-home-stats">
+          <span className="v2-pill gold">10 / 10 STAGE CLEAR</span>
+          <span className="v2-pill gold">{props.xpValue} XP</span>
+          {props.recheck ? <Link className="v2-pill warn" href="/apps/APP01/quest">関連項目の確認候補 {props.recheck} 件</Link> : null}
+        </div>
+        {purpose ? <p className="ls-serif" style={{ margin: "14px 0 0", fontSize: 17, color: "var(--ls-navy)" }}>人生の目的：{purpose}</p> : null}
+        {picked.length ? (
+          <div className="v2-board" aria-label="MY VISION BOARD">
+            {picked.map((img, i) => {
+              const d = desires.find((x) => x.id === imageDesireId(img, desires));
+              return (
+                <figure key={img.key} className={i === 0 ? "main" : undefined}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={urls[img.key] ?? ""} alt={img.caption || d?.name || "ビジョン画像"} />
+                  {img.caption || d ? <figcaption>{img.caption || d?.name}</figcaption> : null}
+                </figure>
+              );
+            })}
+          </div>
+        ) : <div className="v2-board-empty">まだビジョンボードの画像がありません。願望を選んで、未来の画像を作りましょう。</div>}
+        <div className="v2-actions">
+          <Link className="ls-btn primary" href="/apps/APP01/vision?mode=future" data-testid="a1-see-future">私の未来を見る</Link>
+          <Link className="ls-btn ghost" href="/apps/APP01/vision">ビジョンボードを更新</Link>
+        </div>
+      </section>
+      {props.stale ? <div className="ls-notice error" style={{ marginTop: 14 }}>{COPY.blueprintStale}</div> : null}
+
+      <section className="v2-section">
+        <h2 className="v2-h2"><b>MY LIFE</b><span>人生設計の成果</span></h2>
+        <div className="v2-outcomes">
+          <div className="v2-outcome">
+            <p className="v2-eyebrow">MY LIFE STORY</p><h3>私が実現したい人生</h3>
+            <p>願望・人生の目的・未来の暮らしをひとつの物語として読み返せます。</p>
+            <div className="v2-actions"><Link className="ls-btn ghost" href="/apps/APP01/book/story">閲覧する</Link></div>
+          </div>
+          <div className="v2-outcome">
+            <p className="v2-eyebrow">MY LIFE BLUEPRINT</p><h3>私の人生設計書</h3>
+            <p>人生の目的・目標と期限・最初の行動をまとめた設計書です。</p>
+            <div className="v2-actions">
+              <Link className="ls-btn ghost" href="/apps/APP01/book/blueprint">閲覧する</Link>
+              <Link className="ls-btn ghost" href="/apps/APP01/shares">保存・共有</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="v2-section">
+        <h2 className="v2-h2"><b>STAGE MANAGEMENT</b><span>更新したいステージだけを個別に編集</span></h2>
+        <div className="v2-mode">
+          <span>10 ステージの修了履歴はそのまま、必要な項目だけを更新できます。他のステージをすべて確認し直す必要はありません。</span>
+          <Link className="ls-btn primary" href="/apps/APP01/quest" data-testid="a1-stage-management">STAGE 一覧を開く →</Link>
+        </div>
+      </section>
+
+      <section className="v2-next" aria-labelledby="a1-home-next">
+        <p className="v2-eyebrow">NEXT STAGE</p>
+        <h2 id="a1-home-next">APP02｜SELF-REALIZATION ENGINE</h2>
+        <p>人生ビジョンを実現するための成長戦略を描く。</p>
+        <div className="v2-actions">
+          {props.hasApp02
+            ? <Link className="ls-btn gold" href="/apps/APP02">{started ? "APP02を続ける" : "APP02を始める"} →</Link>
+            : <span className="v2-pill warn">APP02 の利用権限がまだ付与されていません</span>}
+          <Link className="ls-btn ghost" href="/apps/APP01/final">最終メッセージ・引き継ぎ</Link>
+        </div>
+      </section>
     </>
   );
 }
