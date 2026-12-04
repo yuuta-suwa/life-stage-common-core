@@ -67,7 +67,9 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     await p.goto(`${BASE}/`);
     await opening(p).waitFor();
     expect((await p.locator("#ls-op-title").textContent()).startsWith("LIFE STAGE Program"), "タイトル（読み上げ用。映像にも描かれている）");
-    expect((await p.locator(".ls6-sub").textContent()).trim() === "人生創造&経営プログラム", "サブタイトル");
+    expect((await p.locator(".ls6-sub").textContent()).trim() === "あなたのための人生創造&人生経営プログラム", "サブタイトル");
+    expect(await p.locator(".ls6-cimg").evaluate((el) => el.complete && el.naturalWidth > 0), "正式なログイン画面の画像を表示");
+    expect(!(await p.getByTestId("ls-cover").evaluate((el) => el.classList.contains("gone"))), "待機中はログイン画面の画像を表示（手の映る映像の 1 コマ目は出さない）");
     expect(await p.locator("video.ls6-film").count() === 1, "映像（提供動画）");
     expect((await p.getByTestId("ls-login").innerText()).replace(/\s+/g, " ").trim() === "Login →", "Login →");
     await shot(p, "v4-01-opening-pc");
@@ -109,7 +111,8 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     await p.evaluate(() => localStorage.removeItem("ls-encounter-seen"));
     await p.reload();
     await p.getByTestId("ls-login").click();
-    const seen = new Set();
+    const seen = new Set([Number(await opening(p).getAttribute("data-step"))]);
+    await p.waitForFunction(() => document.querySelector("[data-testid=ls-cover]")?.classList.contains("gone"), null, { timeout: 4000 });
     const t0 = Date.now();
     while (!/\/account$/.test(p.url()) && Date.now() - t0 < 12000) {
       const s = await opening(p).getAttribute("data-step", { timeout: 300 }).catch(() => null);
