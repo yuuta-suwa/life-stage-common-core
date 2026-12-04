@@ -145,8 +145,8 @@ async function main() {
     for (let i = 0; i < 2; i++) {
       if (i === 0) await p.goto(`${BASE}/`); else await p.reload();
       await p.getByTestId("ls-opening").waitFor();
-      expect((await p.locator("#ls-op-title").innerText()).trim() === "LIFE STAGE Program", "タイトル「LIFE STAGE Program」");
-      expect((await p.locator(".ls-op-sub").innerText()).trim() === "人生創造&経営プログラム", "サブタイトル「人生創造&経営プログラム」");
+      expect((await p.locator("#ls-op-title").textContent()).startsWith("LIFE STAGE Program"), "タイトル「LIFE STAGE Program」");
+      expect((await p.locator(".ls6-sub").textContent()).trim() === "あなたのための人生創造&人生経営プログラム", "サブタイトル（正式なログイン画面の文言）");
       expect((await p.getByTestId("ls-login").innerText()).replace(/\s+/g, " ").trim() === "Login →", "ボタン「Login →」");
     }
     await ctx.close();
@@ -231,7 +231,7 @@ async function main() {
     }
     await p.goto(`${BASE}/account`);
     await p.evaluate(() => document.documentElement.setAttribute("data-ls-opening", "done"));
-    expect((await p.locator(".ls-app.off").count()) >= 2, "権限のないアプリは押せないカード");
+    expect((await p.locator(".lh-card.off").count()) >= 2, "権限のないアプリは押せないカード");
     await ctx.close();
   });
 

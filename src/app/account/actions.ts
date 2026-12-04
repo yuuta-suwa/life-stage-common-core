@@ -7,29 +7,29 @@ import { errorCode } from "@/lib/errors";
 import { requirePage } from "@/lib/access";
 
 function back(q: string): never {
-  redirect(`/account?${q}`);
+  redirect(`/account/mypage?${q}`);
 }
 
 export async function updateDisplayName(formData: FormData) {
-  const access = await requirePage({ kind: "active" }, "/account");
+  const access = await requirePage({ kind: "active" }, "/account/mypage");
   const parsed = z.string().trim().max(80).safeParse(formData.get("display_name"));
   if (!parsed.success) back("error=INVALID_ACTION");
   const supabase = await createClient();
   // RLS：本人の行・表示名列のみ更新可能
   const { error } = await supabase.from("profiles").update({ display_name: parsed.data }).eq("id", access.user_id!);
-  revalidatePath("/account");
+  revalidatePath("/account/mypage");
   back(error ? `error=${errorCode(error)}` : "ok=profile");
 }
 
 export async function recordPrivacyConsent() {
-  await requirePage({ kind: "active" }, "/account");
+  await requirePage({ kind: "active" }, "/account/mypage");
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_consent", { p_consent_type: "privacy", p_consent_version: "2026-11", p_app_code: null });
   back(error ? `error=${errorCode(error)}` : "ok=consent");
 }
 
 export async function revokeShare(formData: FormData) {
-  await requirePage({ kind: "active" }, "/account");
+  await requirePage({ kind: "active" }, "/account/mypage");
   const id = z.uuid().safeParse(formData.get("share_id"));
   if (!id.success) back("error=NOT_FOUND");
   const supabase = await createClient();
@@ -38,7 +38,7 @@ export async function revokeShare(formData: FormData) {
 }
 
 export async function requestDeletion(formData: FormData) {
-  await requirePage({ kind: "active" }, "/account");
+  await requirePage({ kind: "active" }, "/account/mypage");
   if (formData.get("confirm") !== "on") back("error=CONFIRMATION_MISMATCH");
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_own_deletion", { p_reason: String(formData.get("reason") ?? "").slice(0, 1000) || null });
@@ -46,7 +46,7 @@ export async function requestDeletion(formData: FormData) {
 }
 
 export async function cancelDeletion() {
-  await requirePage({ kind: "active" }, "/account");
+  await requirePage({ kind: "active" }, "/account/mypage");
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_own_deletion");
   back(error ? `error=${errorCode(error)}` : "ok=deletion-cancel");

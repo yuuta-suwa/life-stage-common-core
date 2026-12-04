@@ -55,7 +55,7 @@ async function main() {
     await stubExternal(ctx);
     const p = await ctx.newPage();
     await p.goto("/account");
-    const tile = p.locator(".ls-mini", { hasText: "LIFE ACCOUNTING" }); // Ver.2.1：共通 HOME の「その他のアプリ」
+    const tile = p.getByTestId("ls-mini-LIFE_ACCOUNTING"); // HOME の「MORE APPS｜その他のアプリ」
     expect((await tile.innerText()).includes("人生経理＋未来家計簿") && (await tile.innerText()).includes("外部サイトに移動します"), "表示が不正");
     await p.screenshot({ path: path.join(SHOTS, "links-01-account.png"), fullPage: true });
     await tile.getByRole("link", { name: /開く/ }).click();

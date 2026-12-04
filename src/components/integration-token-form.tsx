@@ -19,7 +19,7 @@ export function IntegrationTokenForm() {
             <dt>APP03_APP02_ENDPOINT</dt><dd><code>{state.endpoint}</code> <CopyButton label="コピー" text={state.endpoint ?? ""} /></dd>
             <dt>APP03_INTEGRATION_TOKEN</dt><dd><code className="token-value">{state.token}</code> <CopyButton label="コピー" text={state.token ?? ""} /></dd>
           </dl>
-          <p className="small">登録後、APP03 の管理画面「外部アカウントの本人照合」で、利用者ごとに 接続元＝APP01 と APP02 の両方について、照合済み外部ユーザーID＝その人の「連携用ID」（アカウント画面に表示）を登録します。</p>
+          <p className="small">登録後、APP03 の管理画面「外部アカウントの本人照合」で、利用者ごとに 接続元＝APP01 と APP02 の両方について、照合済み外部ユーザーID＝その人の「連携用ID」（MY PAGE｜アカウント・設定に表示）を登録します。</p>
         </div>
       ) : null}
       <div className="row" style={{ alignItems: "flex-end" }}>
