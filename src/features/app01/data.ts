@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STAGES } from "./stages";
-import type { Answers, StageRow } from "./logic";
+import { visionImages, type Answers, type StageRow } from "./logic";
 
 /** 本人の全 LEVEL の現在の回答（RLS：本人＋APP01 権限のみ） */
 export async function loadStageRows(supabase: SupabaseClient): Promise<StageRow[]> {
@@ -63,6 +63,14 @@ export async function signedVisionUrls(supabase: SupabaseClient, keys: string[])
   const out: Record<string, string> = {};
   for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
   return out;
+}
+
+/** 成果物の表紙：本人が登録したメイン画像（無ければ最初の画像）の署名付き URL。無ければ null */
+export async function mainVisionUrl(supabase: SupabaseClient, answers: Record<string, unknown> | undefined | null): Promise<string | null> {
+  const imgs = visionImages(answers ?? {});
+  const pick = imgs.find((i) => i.main) ?? imgs[0];
+  if (!pick) return null;
+  return (await signedVisionUrls(supabase, [pick.key]))[pick.key] ?? null;
 }
 
 /** 指定した人生設計の、APP03 への引き継ぎ状況 */

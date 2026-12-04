@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
-import { getStage, CAPABILITIES, LIFE_STAGE_STEPS } from "@/features/app01/stages";
+import { getStage } from "@/features/app01/stages";
 import { COPY } from "@/features/app01/copy";
 import { consistencyReport, lines, stageItems, stageStates, str, visionImages, xp } from "@/features/app01/logic";
 import { answersByStage, hasApp01Consent, loadLatestConfirmed, loadStageRows, signedVisionUrls } from "@/features/app01/data";
@@ -14,6 +14,8 @@ import { SharePanel } from "@/features/app01/share-panel";
 import { SideQuest } from "@/features/app01/side-quest";
 import { ClearFx } from "@/features/app01/clear-fx";
 import { STAGE_DEPENDENTS, STAGE_IMPACT, isCompleted } from "@/features/app01/v2";
+import { BudgetCards, CapabilityCards, DesireBoard, DesireInspiration, GapAxes, LifeStagePath, MyVisions, PainReward, Pic, StageHero, WorkLayout } from "@/features/app01/v3";
+import { STAGE_PHOTOS } from "@/features/app01/photos";
 
 export default async function LevelPage({ params, searchParams }: {
   params: Promise<{ n: string }>; searchParams: Promise<{ cleared?: string; view?: string }>;
@@ -35,18 +37,22 @@ export default async function LevelPage({ params, searchParams }: {
   const completed = isCompleted(rows);
   // 現行の工程（導入→入力→確定→共有〔任意〕→クリア）を表示。7工程（HOOK〜NEXT STORY）は教育内容の承認後に置き換える
   const phase = sp.cleared === "1" ? 4 : state === "confirmed" ? 2 : 1;
-  const header = (
-    <section className="a1-level-hero">
-      <p className="ls-eyebrow">LEVEL {String(no).padStart(2, "0")}｜{stage.code}</p>
-      <h1>{stage.title}</h1>
-      <p>{stage.intro}</p>
-      <div className="a1-steps" aria-label="LEVEL の工程">
-        {["導入", "入力", "確定", "共有（任意）", "クリア"].map((t, i) => (
-          <span key={t} className={i < phase ? "done" : i === phase ? "on" : undefined} aria-current={i === phase ? "step" : undefined}>{i < phase ? "✓ " : ""}{t}</span>
-        ))}
-      </div>
-    </section>
+  const STEP_NAMES = ["導入", "入力", "確定", "共有（任意）", "クリア"];
+  const steps = (
+    <div className="a1-steps" aria-label="LEVEL の工程">
+      {STEP_NAMES.map((t, i) => (
+        <span key={t} className={i < phase ? "done" : i === phase ? "on" : undefined} aria-current={i === phase ? "step" : undefined}>{i < phase ? "✓ " : ""}{t}</span>
+      ))}
+    </div>
   );
+  const header = <StageHero stage={stage} steps={steps} />;
+  /** 本人が登録したビジョン画像（LEVEL09・10・クリア演出で使用。無い場合は空） */
+  const myVisions = async () => {
+    const imgs = visionImages((rows.find((r) => r.stage_no === 3)?.answers ?? {}) as Record<string, unknown>);
+    const urls = await signedVisionUrls(supabase, imgs.map((i) => i.key));
+    return imgs.filter((i) => urls[i.key]).sort((a, b) => Number(Boolean(b.main)) - Number(Boolean(a.main)))
+      .map((i) => ({ url: urls[i.key], caption: i.caption ?? "" }));
+  };
 
   if (state === "locked") {
     return (
@@ -67,12 +73,16 @@ export default async function LevelPage({ params, searchParams }: {
     const items = stageItems(stage, latest[no].answers);
     return (
       <>
-        <ClearFx stage={no} message={stage.clear} />
-        <section className="hero clear-hero">
+        <ClearFx stage={no} message={stage.clear} photo={`/app01/photo/${STAGE_PHOTOS[no].name}.webp`}
+          images={no === 3 ? (await myVisions()).slice(0, 6).map((v) => v.url) : undefined} />
+        <section className="v3-clear" data-testid="a1-stage-clear">
+          <Pic photo={STAGE_PHOTOS[no]} sizes="(min-width: 1100px) 1100px, 100vw" className="bg" priority />
+          <div className="shade" aria-hidden="true" />
           <div className="en">STAGE CLEAR</div>
+          <p className="ls-small" style={{ letterSpacing: "0.12em" }}>LEVEL {String(no).padStart(2, "0")}｜{stage.code}</p>
           <h1>{stage.clear}</h1>
           <p>{COPY.clear}</p>
-          <p className="small muted">XP {score.xp} / {score.max}　バッジ {score.badges.length} / 10（再確定では XP は増えません）</p>
+          <p className="ls-small">XP {score.xp} / {score.max}　バッジ {score.badges.length} / 10（再確定では XP は増えません）</p>
         </section>
         <div className="row" style={{ justifyContent: "center", marginBottom: 16 }}>
           <Link className="btn ghost" href="/apps/APP01">{COPY.back}</Link>
@@ -109,9 +119,17 @@ export default async function LevelPage({ params, searchParams }: {
   const imageUrls = no === 3 ? await signedVisionUrls(supabase, visionImages(answers).map((i) => i.key)) : {};
   const desires = lines((rows.find((r) => r.stage_no === 1)?.answers ?? {}).q9);
 
+  const visions = no === 9 || no === 10 ? await myVisions() : [];
+  const done = Object.values(states).filter((x) => x === "confirmed").length;
+
   return (
     <>
       {header}
+      <WorkLayout stage={stage} progress={<>
+        <div>工程：{STEP_NAMES[phase]}</div>
+        <div className="a1-bar" aria-hidden="true" style={{ margin: "6px 0" }}><i style={{ width: `${done * 10}%` }} /></div>
+        <div>人生設計 {done} / 10 LEVEL 確定</div>
+      </>}>
       {completed ? (
         <div className="v2-mode" data-testid="a1-managed">
           <b>MY LIFE MANAGEMENT｜人生設計管理モード</b>
@@ -122,23 +140,17 @@ export default async function LevelPage({ params, searchParams }: {
       {state === "confirmed" && !completed ? <div className="notice ok">確定済みです（第{row?.version}版）。編集すると下書きに戻ります。{STAGE_DEPENDENTS[no] ? `関連する LEVEL ${STAGE_DEPENDENTS[no].map((x) => String(x).padStart(2, "0")).join("・")} が確認候補になります。` : ""}</div> : null}
       {state === "draft" && row?.first_confirmed_at ? <div className="notice info">編集中です。確定済みの内容（第{row.version}版）は保存するまで人生設計に反映されません。</div> : null}
       {no === 3 ? <div className="v2-mode"><b>VISION BOARD</b><span className="ls-small">願望ごとに ChatGPT 用の画像生成プロンプトを作り、画像を登録できます。</span><Link className="ls-btn primary" href="/apps/APP01/vision">ビジョンボードを開く →</Link></div> : null}
-      <details className="card" style={{ marginTop: 14 }}><summary>AI 精査・確定対象</summary><p className="small">{stage.aiTarget}</p></details>
 
-      {no === 7 ? (
-        <div className="card">
-          <h3 className="section-title">6 CORE CAPABILITIES<span>｜6大能力</span></h3>
-          <dl className="kv">{CAPABILITIES.map((c) => <Fragment key={c.value}><dt>{c.label}</dt><dd>{c.definition}</dd></Fragment>)}</dl>
-          <p className="small muted">6つの力を、あなたの目標に結びつけて考えます。全員に一律で必要という意味ではありません。</p>
-        </div>
-      ) : null}
-      {no === 8 ? (
-        <div className="card">
-          <h3 className="section-title">LIFE STAGE<span>｜1.0〜5.0</span></h3>
-          <dl className="kv">{LIFE_STAGE_STEPS.map((s) => <Fragment key={s.code}><dt>LIFE STAGE {s.code}</dt><dd>{s.label}</dd></Fragment>)}</dl>
-          <p className="small muted">4.0・5.0 の詳細教材は別途確定します。</p>
-        </div>
-      ) : null}
-      {no === 9 ? <SideQuest /> : null}
+      {no === 1 ? <><DesireInspiration /><DesireBoard desires={lines(confirmed[1]?.q9).length ? lines(confirmed[1]?.q9) : desires} /></> : null}
+      {no === 2 ? <BudgetCards /> : null}
+      {no === 5 ? <GapAxes /> : null}
+      {no === 6 ? <PainReward /> : null}
+      {no === 7 ? <CapabilityCards /> : null}
+      {no === 8 ? <LifeStagePath /> : null}
+      {no === 9 ? <><MyVisions images={visions} title="目標とつながる、あなたの未来の画像" /><SideQuest /></> : null}
+      {no === 10 ? <MyVisions images={visions} title="あなたが描いた未来" /> : null}
+
+      <details className="card" style={{ marginTop: 14 }}><summary>AI 精査・確定対象</summary><p className="small">{stage.aiTarget}</p></details>
 
       <StageForm stage={stage} initial={answers} state={state} userId={access.user_id!} imageUrls={imageUrls} desires={desires}
         report={no === 10 ? consistencyReport(confirmed) : undefined} listView={(await cookies()).get(VIEW_COOKIE)?.value === "list"}
@@ -148,6 +160,7 @@ export default async function LevelPage({ params, searchParams }: {
         <Link className="btn ghost" href={completed ? "/apps/APP01/quest" : "/apps/APP01"}>{completed ? "STAGE 一覧へ戻る" : COPY.back}</Link>
         {no > 1 ? <Link className="btn ghost" href={`/apps/APP01/level/${no - 1}`}>← LEVEL {String(no - 1).padStart(2, "0")}</Link> : null}
       </div>
+      </WorkLayout>
     </>
   );
 }

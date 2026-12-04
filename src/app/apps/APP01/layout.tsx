@@ -5,6 +5,7 @@ import { App01Nav } from "@/features/app01/v21-nav";
 import "@/features/program/program.css";
 import "@/features/app01/v21.css";
 import "@/features/app01/v2.css";
+import "@/features/app01/v3.css";
 
 /**
  * APP01 の外枠（Ver.2.1 試作の見た目）。ここでは「有効な利用者」であることのみ確認する（共有を受け取るメンターは APP01 権限が無い場合があるため）。

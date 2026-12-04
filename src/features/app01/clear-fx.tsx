@@ -54,7 +54,7 @@ function Art({ stage }: { stage: number }) {
   );
 }
 
-export function ClearFx(props: { stage: number; message: string; final?: boolean; xp?: number }) {
+export function ClearFx(props: { stage: number; message: string; final?: boolean; xp?: number; photo?: string; images?: string[] }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     if (!fxEnabled()) return;
@@ -69,9 +69,16 @@ export function ClearFx(props: { stage: number; message: string; final?: boolean
     setShow(false);
   };
   return (
-    <div className="v2-clear" data-final={props.final ? "1" : undefined} role="status" aria-live="polite" data-testid="a1-clear-fx" onClick={() => setShow(false)}>
+    <div className={`v2-clear${props.photo ? " has-photo" : ""}`} data-final={props.final ? "1" : undefined} role="status" aria-live="polite" data-testid="a1-clear-fx" onClick={() => setShow(false)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 演出の背景（読み込みに失敗しても文字・操作は表示される） */}
+      {props.photo ? <img className="photo" src={props.photo} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}
       <div className="box">
-        <Art stage={props.final ? 10 : props.stage} />
+        {props.images?.length ? (
+          <div className="fan" aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 本人が登録した未来の画像（署名付き URL） */}
+            {props.images.map((u, i) => <img key={i} src={u} alt="" style={{ "--i": i, "--n": props.images!.length } as React.CSSProperties} />)}
+          </div>
+        ) : <Art stage={props.final ? 10 : props.stage} />}
         <p className="t">{props.final ? "ALL STAGES CLEAR" : "STAGE CLEAR"}</p>
         {props.final ? <p className="s">10 / 10 STAGES｜MY LIFE BLUEPRINT</p> : null}
         <p className="s">{props.message}</p>

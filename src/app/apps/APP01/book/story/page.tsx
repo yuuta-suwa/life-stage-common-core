@@ -4,7 +4,8 @@ import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { CAPABILITIES } from "@/features/app01/stages";
 import { lines, list, str } from "@/features/app01/logic";
-import { hasApp01Consent, loadLatestConfirmed } from "@/features/app01/data";
+import { hasApp01Consent, loadLatestConfirmed, mainVisionUrl } from "@/features/app01/data";
+import { BookCover } from "@/features/app01/v3";
 import { ArtifactSheet, Unset } from "@/features/app01/artifact";
 import { PrintButton } from "@/features/app00/print-button";
 
@@ -33,7 +34,10 @@ export default async function StoryArtifact() {
     { label: "長期", title: "長期的に実現したいこと", text: str(a9.q1), date: str(a9.q4_long) },
   ];
   const caps = list(a9.q6).map((v) => CAPABILITIES.find((c) => c.value === v)?.label ?? v);
+  const cover = await mainVisionUrl(supabase, latest[3]?.answers);
   return (
+    <>
+    <BookCover en="MY FUTURE LIFE STORY" ja="これからの人生を、時系列で描く" image={cover} />
     <ArtifactSheet en="MY FUTURE LIFE STORY" ja="未来の人生年表｜これからの人生を、時系列で描く"
       sources={`LEVEL09 第${latest[9].version}版${latest[4] ? `・LEVEL04 第${latest[4].version}版` : ""}${latest[1] ? `・LEVEL01 第${latest[1].version}版` : ""}`} actions={<PrintButton label="PDF で保存" />}>
       {str(a4?.q6) ? <p className="ls-serif" style={{ fontSize: 20, lineHeight: 1.8, margin: "0 0 22px" }}>「{str(a4?.q6)}」<br /><span className="ls-small ls-sub">— LEVEL04 人生の目的</span></p> : null}
@@ -62,5 +66,6 @@ export default async function StoryArtifact() {
       </div>
       <p className="ls-small ls-sub" style={{ marginTop: 16 }}>この年表は、あなたが確定した回答だけで作っています。空欄を推測で埋めることはしません。</p>
     </ArtifactSheet>
+    </>
   );
 }
