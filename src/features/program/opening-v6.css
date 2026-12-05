@@ -65,3 +65,16 @@
 
 /* HOME での出し分け：再読み込み時（show）と Google から戻った直後（arrive）だけ表示 */
 html[data-ls-opening="arrive"] .ls-opening-gate { display: block; }
+
+/* スマホ縦（iPhone 縦など）：覆うと左右が切れるため、映像・ログイン画面とも画面幅に収めて全体を表示する（縮小表示）。
+   上下の余白は空と床の色のグラデーションでなじませる。Login ボタンは絵に対する割合で重ねているため位置はずれない。 */
+@media (max-aspect-ratio: 3 / 4) and (max-width: 640px) {
+  .ls6-stage, .ls6-cstage { --w: 100vw; }
+  @supports (height: 100dvh) { .ls6-stage, .ls6-cstage { --w: 100vw; } }
+  .ls6-stage { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 6%, #000 94%, transparent 100%); }
+  .ls6-cstage { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); }
+  /* 縮小しても押しやすい大きさ（幅 120px 以上）を保つ。絵の Login の中心（50.2%）に合わせて左右に広げる */
+  .ls6-login { left: 50.2%; width: max(35.3%, 120px); translate: -50% 0; }
+}

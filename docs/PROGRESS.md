@@ -239,3 +239,7 @@ docs/TODO.md の R-01〜R-07、Q-01〜Q-12。
 - 素材は参考画像からの切り出しの仮素材（低解像度）。高精細 11 枚が必要（プロンプト付き一覧を docs に記載）。
 - 検証：lint・typecheck・build 合格、`pnpm test` 231/231（DB テスト含む）、大聖堂 E2E 12/12、既存 E2E 回帰（app01-visual 11・app00 16・app01 34・app01-v2 11・v21 13・home 4・app02 19・app-links 4）すべて合格。実機・録画は未検証。
 - 検証環境：Vercel プレビュー（ブランチ）`life-stage-common-core-git-feature-app01-cathed-b53304-gmpdcasp.vercel.app`（本番と同じ Supabase に接続）。
+
+## (20) ログイン演出：iPhone 縦で左右が切れる問題の修正（2026-12-05）
+- スマホ縦（縦長かつ幅 640px 以下）では、映像（4:3）と待機中のログイン画面を画面幅に収めて全体を表示（縮小表示）。上下はグラデーションでなじませる。Login ボタンは幅 120px 以上を保つ。
+- iPad・PC の表示は変更なし。E2E v4（17/17・スマホ縦で左右が切れないことを追加確認）・v21 合格。実機は未検証。
