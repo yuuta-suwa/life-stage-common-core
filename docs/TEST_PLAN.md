@@ -197,4 +197,5 @@ AT01〜AT20 の自動・実DB・画面とも全件合格、Critical/High の権�
   - 10/10 で 90% のまま → D23 で 13 条件 → 本人の確定で 100% COMPLETE／修了後の修正で進捗不変
   - 他人の回答・BOOK 不可視（画面・RPC・表）／教材読込失敗の表示／レスポンシブ（PC・iPad 横・iPhone：横はみ出し・入力 16px・ボタン）／権限取り消し直後の拒否と記録保持／既存アプリのデータ不変
 - 実行：`/tmp` 側の実行スクリプトで DB 初期化 → 非公開の教材パック登録 → 画像登録 → E2E（教材と画像はリポジトリ外）
+- 結果（2026-12-05）：lint・typecheck・`pnpm test` 274（単体＋DB）・build 合格。E2E discovery-quests 24/24、discovery-progress 20/20、回帰 home 4・app-links 4・admins 6・app00 16・app01 34・app01-v2 11・app01-cathedral 12・app02 19・app02-phase2 13（すべて合格）
 - 未検証：実機（iPhone・iPad・Mac）、本番環境
