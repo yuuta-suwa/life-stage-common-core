@@ -40,13 +40,13 @@ export default async function QuestPage({ searchParams }: { searchParams: Promis
         <div><h2>LIFE JOURNEY MAP</h2><p>私の人生設計の旅</p></div>
         <div className="ls-ring" style={{ "--p": done * 10, "--size": "72px" } as React.CSSProperties} role="img" aria-label={`確定 ${done} / 10`}><span>{done * 10}<small>%</small></span></div>
       </div>
-      <section className="cth-mini" data-testid="a1-cathedral-mini" aria-label="人生設計の大聖堂の進捗">
-        <CathedralFigure level={cathedral.count} />
+      <section className="cth-mini" data-testid="a1-cathedral-mini" aria-label="人生設計図の進捗">
+        <CathedralFigure level={cathedral.count} sizes="220px" />
         <div>
-          <p className="cth-ey">THE CATHEDRAL OF MY LIFE｜人生設計の大聖堂</p>
+          <p className="cth-ey">MY LIFE BLUEPRINT｜人生設計図</p>
           <p className="cth-mini-pct"><b>{cathedral.pct}%</b>　{cathedral.count} / 10 STAGES CLEAR　XP {cathedral.xp} / 1000</p>
-          <p className="ls-small">現在の建築段階：{CATHEDRAL[cathedral.count].en}｜{CATHEDRAL[cathedral.count].state}</p>
-          <Link className="ls-btn ghost" href="/apps/APP01/cathedral">建築の軌跡を見る</Link>
+          <p className="ls-small">現在の段階：{CATHEDRAL[cathedral.count].en}｜{CATHEDRAL[cathedral.count].state}</p>
+          <Link className="ls-btn ghost" href="/apps/APP01/cathedral">設計の軌跡を見る</Link>
         </div>
       </section>
       <PhotoJourney states={states} current={current} href={(n) => `/apps/APP01/level/${n}`} />

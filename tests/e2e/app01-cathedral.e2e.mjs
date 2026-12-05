@@ -1,5 +1,5 @@
 /**
- * APP01｜THE CATHEDRAL OF MY LIFE（人生設計の大聖堂 Ver.1.0）E2E：T01〜T16。
+ * APP01｜MY LIFE BLUEPRINT（人生設計図。旧：人生設計の大聖堂 Ver.1.0）E2E：T01〜T16。
  * テスト用の利用者だけを使う（本番の利用者データは使わない）。
  * 実行：E2E_LOCAL_SECRET_KEY=... node tests/e2e/app01-cathedral.e2e.mjs（ローカル Supabase と next start -p 3100 が必要）
  */
@@ -58,6 +58,7 @@ const xpDb = async (uid) => (await sql("select count(*)::int n from public.app01
 /** 画像を引き伸ばしていない・切り取っていない（object-fit: contain かつ原寸以下で表示） */
 const imgOk = (loc) => loc.evaluate(async (img) => {
   if (!img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
+  await img.decode().catch(() => {});
   const cs = getComputedStyle(img);
   const scale = Math.min(img.clientWidth / img.naturalWidth, img.clientHeight / img.naturalHeight);
   return { loaded: img.naturalWidth > 0, fit: cs.objectFit, scale, nw: img.naturalWidth, src: img.getAttribute("src") };
@@ -118,7 +119,7 @@ async function finishLevel10(p) {
       const im = await imgOk(sec.locator("img.cth-img"));
       expect(im.loaded && im.src === `/app01/cathedral/cathedral-${String(lv * 10).padStart(3, "0")}.webp`, `画像 ${im.src}`);
       expect(im.fit === "contain" && im.scale <= 1.01, `引き伸ばし・切り取りなし（fit=${im.fit} scale=${im.scale.toFixed(2)}）`);
-      if (lv < 10) expect(await p.locator(`link[rel=prefetch][href$="cathedral-${String((lv + 1) * 10).padStart(3, "0")}.webp"]`).count() === 1, "次の段階を先読み");
+      if (lv < 10) expect(await p.locator(`link[rel=prefetch][href$="cathedral-${String((lv + 1) * 10).padStart(3, "0")}-960.webp"]`).count() === 1, "次の段階を先読み");
       expect((await p.getByTestId("a1-home-hero").innerText()).includes("THE FINAL DISCOVERY"), "HOME 見出し");
       await sec.screenshot({ path: path.join(SHOTS, `stage-${String(lv * 10).padStart(3, "0")}-home.png`) });
     }
@@ -141,8 +142,8 @@ async function finishLevel10(p) {
     const fx = p.getByTestId("a1-clear-fx");
     await fx.waitFor({ timeout: 5000 });
     expect(await fx.getAttribute("data-fx") === "cathedral", "大聖堂の演出");
-    expect(await fx.locator("img.before").getAttribute("src") === "/app01/cathedral/cathedral-080.webp", "前の段階（9 件確定済みのため 80%）");
-    expect(await fx.locator("img.after").getAttribute("src") === "/app01/cathedral/cathedral-090.webp", "新しい段階");
+    expect(await fx.locator("img.before").getAttribute("src") === "/app01/cathedral/cathedral-080-960.webp", "前の段階（9 件確定済みのため 80%）");
+    expect(await fx.locator("img.after").getAttribute("src") === "/app01/cathedral/cathedral-090-960.webp", "新しい段階");
     await p.waitForTimeout(900);
     await p.screenshot({ path: path.join(SHOTS, "fx-stage-mid.png") });
     await p.waitForTimeout(1300);
@@ -166,6 +167,9 @@ async function finishLevel10(p) {
       at = ms;
       await p.screenshot({ path: path.join(SHOTS, `fx-final-${name}.png`) });
     }
+    const fb = await p.locator(".cth-fx-stage").boundingBox();
+    const cb = await p.locator(".cth-fx-ctl").boundingBox();
+    expect(fb.y >= 0 && cb.y + cb.height <= p.viewportSize().height + 1, `100% 演出が画面内に収まる（画像 y=${Math.round(fb.y)}・ボタン下端 ${Math.round(cb.y + cb.height)}）`);
     const t = await fx.innerText();
     expect(t.includes("ALL STAGES CLEAR") && t.includes("1000 XP") && t.includes("MY LIFE BLUEPRINT COMPLETE"), `100% の文字：${t}`);
     await p.getByTestId("a1-clear-skip").click();
@@ -248,7 +252,8 @@ async function finishLevel10(p) {
       await p.waitForTimeout(2100);
       const box = await p.locator(".cth-fx-stage").boundingBox();
       const vp = p.viewportSize();
-      expect(box && box.x >= 0 && box.x + box.width <= vp.width + 1 && box.y >= 0, `${name} 演出の画像が画面内`);
+      const ctl = await p.locator(".cth-fx-ctl").boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= vp.width + 1 && box.y >= 0 && ctl.y + ctl.height <= vp.height + 1, `${name} 演出の画像・ボタンが画面内`);
       expect(await noOverflow(p), `${name} 演出で横はみ出し`);
       await p.screenshot({ path: path.join(SHOTS, `fx-${name}.png`) });
       await c.close();

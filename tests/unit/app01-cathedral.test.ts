@@ -8,7 +8,7 @@ const row = (stage_no: number, first: string | null, extra: Partial<StageRow> = 
   ({ stage_no, answers: {}, status: first ? "confirmed" : "draft", version: first ? 1 : 0, needs_recheck: false, first_confirmed_at: first, updated_at: "2026-01-01T00:00:00Z", confirmed_at: first, ...extra }) as StageRow;
 const cleared = (n: number) => Array.from({ length: n }, (_, i) => row(i + 1, `2026-01-0${(i % 9) + 1}T00:00:00Z`));
 
-describe("人生設計の大聖堂：進捗（既存の初回確定日時のみ）", () => {
+describe("人生設計図（旧：大聖堂）：進捗（既存の初回確定日時のみ）", () => {
   it("T01 0 件は 0%・0XP・THE BEGINNING", () => {
     const p = cathedralProgress([]);
     expect([p.count, p.pct, p.xp, p.info.en]).toEqual([0, 0, 0, "THE BEGINNING"]);
@@ -38,7 +38,10 @@ describe("人生設計の大聖堂：進捗（既存の初回確定日時のみ�
     expect(cathedralSrc(0)).toBe("/app01/cathedral/cathedral-000.webp");
     expect(cathedralSrc(10)).toBe("/app01/cathedral/cathedral-100.webp");
     expect(cathedralSrc(99)).toBe("/app01/cathedral/cathedral-100.webp");
-    for (const c of CATHEDRAL) expect(existsSync(path.join(process.cwd(), "public", cathedralSrc(c.level)))).toBe(true);
+    for (const c of CATHEDRAL) {
+      expect(existsSync(path.join(process.cwd(), "public", cathedralSrc(c.level)))).toBe(true);
+      expect(existsSync(path.join(process.cwd(), "public", cathedralSrc(c.level).replace(".webp", "-960.webp")))).toBe(true);
+    }
     expect(new Set(CATHEDRAL.map((c) => c.message)).size).toBe(11);
   });
   it("クリア日は初回確定日時", () => {

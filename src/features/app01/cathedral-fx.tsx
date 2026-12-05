@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CATHEDRAL, cathedralSrc } from "./cathedral";
+const small = (lv: number) => cathedralSrc(lv).replace(".webp", "-960.webp");
 import { FX_KEY, fxEnabled } from "./clear-fx";
 
 /**
- * 大聖堂の建築演出（初回クリア直後のみ。呼び出し側は ?cleared=1 ＝サーバーが初回確定と判定した場合だけ表示）。
+ * 人生設計図（MY LIFE BLUEPRINT）の演出（初回クリア直後のみ。呼び出し側は ?cleared=1 ＝サーバーが初回確定と判定した場合だけ表示）。
  *
  * 実装方式（正直な記述）：2 枚の静止画（前の段階・新しい段階）を重ね、新しい段階を下から上へマスクで現しながら
  * 金色の光の線を走らせる「マスク付きの切り替え」。3D の建築アニメーションではない。
@@ -47,16 +48,16 @@ export function CathedralBuildFx({ to, xp }: { to: number; xp: number }) {
     <div className={`cth-fx${final ? " final" : ""}`} role="status" aria-live="polite" data-testid="a1-clear-fx" data-fx="cathedral" data-to={to}>
       <div className="cth-fx-stage">
         {/* eslint-disable-next-line @next/next/no-img-element -- 前の段階 */}
-        <img className="before" src={cathedralSrc(from)} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+        <img className="before" src={small(from)} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
         {/* eslint-disable-next-line @next/next/no-img-element -- 新しい段階（下から現れる） */}
-        <img className="after" src={cathedralSrc(to)} alt={info.alt} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+        <img className="after" src={small(to)} alt={info.alt} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
         <span className="beam" aria-hidden="true" />
         {final ? <><span className="sweep" aria-hidden="true" /><span className="door" aria-hidden="true" /></> : null}
       </div>
       <div className="cth-fx-copy">
         {final ? (
           <>
-            <p className="ey">THE CATHEDRAL OF MY LIFE</p>
+            <p className="ey">MY LIFE BLUEPRINT</p>
             <p className="t">ALL STAGES CLEAR</p>
             <p className="pct">{pct}<small>%</small></p>
             <p className="s">10 / 10 STAGES｜{xp} XP</p>

@@ -9,7 +9,7 @@ import { CATHEDRAL, cathedralProgress, clearDates } from "@/features/app01/cathe
 import { CathedralFigure, CathedralProgress } from "@/features/app01/cathedral-view";
 
 /**
- * BUILDING HISTORY｜建築の軌跡（人生設計の大聖堂 Ver.1.0）。
+ * BLUEPRINT HISTORY｜設計の軌跡（人生設計図）。
  * 本人の初回確定日時・確定版の回答だけを読む（書き込みなし）。達成済みはカラー、未達成は設計図風（彩度を落とした表示）。
  */
 const day = (v?: string | null) => (v ? new Date(v).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" }) : null);
@@ -23,9 +23,9 @@ export default async function CathedralHistoryPage() {
 
   const head = (
     <div className="a1-head">
-      <p className="ls-eyebrow">BUILDING HISTORY</p>
-      <h1>BUILDING HISTORY｜建築の軌跡</h1>
-      <p>ステージをクリアするたびに、あなたの人生設計の大聖堂が一段ずつ築かれてきた記録です。</p>
+      <p className="ls-eyebrow">BLUEPRINT HISTORY</p>
+      <h1>BLUEPRINT HISTORY｜設計の軌跡</h1>
+      <p>ステージをクリアするたびに、あなたの人生設計図（MY LIFE BLUEPRINT）が一段ずつ形になってきた記録です。</p>
     </div>
   );
   if (error) {
@@ -53,7 +53,7 @@ export default async function CathedralHistoryPage() {
           return (
             <li key={c.level} className={`cth-step${reached ? " reached" : " future"}${c.level === prog.count ? " current" : ""}`}
               data-testid={`a1-cathedral-step-${c.level}`} data-reached={reached ? "1" : "0"}>
-              <CathedralFigure level={c.level} muted={!reached} />
+              <CathedralFigure level={c.level} muted={!reached} sizes="(min-width: 700px) 340px, 100vw" />
               <div className="cth-step-body">
                 <p className="cth-step-pct">{c.pct}%<span>{c.en}</span></p>
                 <h3>{c.state}{c.stageNo ? <small>LEVEL {String(c.stageNo).padStart(2, "0")}｜{c.stageJa}</small> : <small>{c.stageJa}</small>}</h3>

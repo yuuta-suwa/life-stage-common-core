@@ -1,4 +1,4 @@
-/* THE CATHEDRAL OF MY LIFE｜人生設計の大聖堂（Ver.1.0） */
+/* MY LIFE BLUEPRINT｜人生設計図（旧：人生設計の大聖堂。画像は発注者提供の 16:9） */
 @property --cth-p { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
 
 .cth-hero { position: relative; margin: 0 0 20px; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #0d1d36 0%, #13294b 100%); color: #f6f1e6; box-shadow: 0 18px 40px -24px rgba(9, 20, 40, 0.6); }
@@ -8,7 +8,7 @@
 .cth-h { margin: 6px 0 0; font-family: var(--ls-serif, serif); font-weight: 600; letter-spacing: 0.06em; font-size: clamp(22px, 4.2vw, 34px); line-height: 1.2; color: #fff; }
 .cth-h small { display: block; font-size: 0.5em; letter-spacing: 0.3em; color: #d9c08c; margin-top: 4px; }
 
-.cth-fig { position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; background: #0d1d36; isolation: isolate; }
+.cth-fig { position: relative; margin: 0; overflow: hidden; aspect-ratio: 16 / 9; background: #0d1d36; isolation: isolate; }
 .cth-fig .cth-back { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(22px) saturate(0.9) brightness(0.65); z-index: 0; }
 .cth-fig .cth-img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; object-fit: contain; margin: 0 auto; }
 /* 仮素材（低解像度）の間は原寸以上に引き伸ばさない */
@@ -18,7 +18,7 @@
 .cth-fig.muted::after { content: ""; position: absolute; inset: 0; z-index: 2; background-image: linear-gradient(rgba(180, 205, 240, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(180, 205, 240, 0.12) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; }
 .cth-prov { position: absolute; z-index: 3; right: 8px; bottom: 8px; font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(13, 29, 54, 0.78); color: #e8d6ae; border: 1px solid rgba(184, 151, 90, 0.6); max-width: calc(100% - 16px); }
 
-.cth-hero > .cth-fig { aspect-ratio: auto; height: clamp(240px, 56vw, 460px); }
+.cth-hero > .cth-fig { aspect-ratio: 16 / 9; }
 .cth-copy { padding: 18px 22px 22px; }
 .cth-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; }
 .cth-pct { margin: 0; font-family: var(--ls-en, inherit); font-size: clamp(44px, 9vw, 64px); font-weight: 700; line-height: 1; color: #e8cf98; }
@@ -35,10 +35,11 @@
 .cth-hero[data-state="error"] .cth-copy { padding: 26px 24px; }
 
 @media (min-width: 960px) {
-  .cth-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .cth-head { grid-column: 1 / -1; }
-  .cth-hero > .cth-fig { height: 100%; min-height: 380px; }
-  .cth-copy { align-self: center; }
+  /* 画像を大きく（16:9 で横幅いっぱい・最大 1100px）、数値と操作はその下に 2 列 */
+  .cth-hero > .cth-fig { max-width: 1100px; margin: 0 auto; border-radius: 12px; }
+  .cth-copy { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 4px 32px; align-items: start; padding: 22px 28px 26px; }
+  .cth-copy .cth-stats { grid-row: span 2; }
+  .cth-copy .cth-msg { margin-top: 0; }
 }
 
 /* STAGE 一覧の小さな進捗 */
@@ -68,7 +69,7 @@
 
 /* 建築演出（マスク付きの画像切り替え。3D ではない） */
 .cth-fx { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: 10px; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: radial-gradient(120% 90% at 50% 30%, #1b3561 0%, #0a1629 70%); color: #f6f1e6; animation: cth-in 0.25s ease-out both; overflow: hidden; }
-.cth-fx-stage { position: relative; width: min(576px, 92vw, calc((100dvh - 260px) * 4 / 3)); aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.8); background: #0d1d36; }
+.cth-fx-stage { position: relative; width: min(960px, 94vw, calc((100dvh - 330px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.8); background: #0d1d36; }
 .cth-fx-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cth-fx-stage .after { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - var(--cth-p)), transparent calc(100% - var(--cth-p) + 6%)); mask-image: linear-gradient(to top, #000 calc(100% - var(--cth-p)), transparent calc(100% - var(--cth-p) + 6%)); animation: cth-build 1.6s cubic-bezier(0.45, 0.05, 0.3, 1) 0.3s both; }
 .cth-fx-stage .beam { position: absolute; left: 0; right: 0; height: 3px; bottom: 0; background: linear-gradient(90deg, transparent, #ffe3a3 20%, #fff6d8 50%, #ffe3a3 80%, transparent); box-shadow: 0 0 18px 6px rgba(255, 214, 140, 0.55); opacity: 0; animation: cth-beam 1.6s cubic-bezier(0.45, 0.05, 0.3, 1) 0.3s both; }
@@ -85,10 +86,11 @@
 .cth-fx-ctl .ls-btn.ghost { color: #f6f1e6; border-color: rgba(246, 241, 230, 0.45); background: transparent; }
 
 /* 100% 完成：90% → 最終建築 → 光 → 扉の光 → 文字 */
+.cth-fx.final .cth-fx-stage { width: min(960px, 94vw, calc((100dvh - 400px) * 16 / 9)); }
 .cth-fx.final .cth-fx-stage .after { animation-duration: 2s; animation-delay: 0.9s; }
 .cth-fx.final .cth-fx-stage .beam { animation-duration: 2s; animation-delay: 0.9s; }
 .cth-fx.final .sweep { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 190, 0.55) 50%, transparent 65%); background-size: 260% 100%; background-position: 130% 0; mix-blend-mode: screen; animation: cth-sweep 1.2s ease-in-out 3s both; }
-.cth-fx.final .door { position: absolute; left: 50%; top: 72%; width: 30%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 216, 0.95) 0%, rgba(255, 220, 150, 0.55) 30%, transparent 70%); mix-blend-mode: screen; opacity: 0; scale: 0.2; animation: cth-door 1.6s ease-out 4.1s both; }
+.cth-fx.final .door { position: absolute; left: 50%; top: 70%; width: 26%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 216, 0.95) 0%, rgba(255, 220, 150, 0.55) 30%, transparent 70%); mix-blend-mode: screen; opacity: 0; scale: 0.2; animation: cth-door 1.6s ease-out 4.1s both; }
 .cth-fx.final .cth-fx-copy .ey { animation-delay: 0.2s; }
 .cth-fx.final .cth-fx-copy .t { animation-delay: 4.6s; }
 .cth-fx.final .cth-fx-copy .s { animation-delay: 5s; }
