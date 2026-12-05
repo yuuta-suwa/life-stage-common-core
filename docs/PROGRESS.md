@@ -237,4 +237,5 @@ docs/TODO.md の R-01〜R-07、Q-01〜Q-12。
 - ブランチ `feature/app01-cathedral-progress`。HOME（修了前・修了後）、STAGE 一覧、建築の軌跡（新規ページ）、STAGE CLEAR 建築演出、100% 完成演出を実装。詳細は `docs/APP01_CATHEDRAL.md`。
 - DB 変更なし（既存の初回確定日時を読むだけ）。既存の回答・XP・初回確定日時・共有・APP02 導線は変更なし（E2E で確認）。
 - 素材は参考画像からの切り出しの仮素材（低解像度）。高精細 11 枚が必要（プロンプト付き一覧を docs に記載）。
-- 検証：lint・typecheck・単体テスト・build 合格、大聖堂 E2E 12/12。実機・録画は未検証。
+- 検証：lint・typecheck・build 合格、`pnpm test` 231/231（DB テスト含む）、大聖堂 E2E 12/12、既存 E2E 回帰（app01-visual 11・app00 16・app01 34・app01-v2 11・v21 13・home 4・app02 19・app-links 4）すべて合格。実機・録画は未検証。
+- 検証環境：Vercel プレビュー（ブランチ）`life-stage-common-core-git-feature-app01-cathed-b53304-gmpdcasp.vercel.app`（本番と同じ Supabase に接続）。
