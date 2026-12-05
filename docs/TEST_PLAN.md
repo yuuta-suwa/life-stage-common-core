@@ -142,6 +142,12 @@ AT01〜AT20 の自動・実DB・画面とも全件合格、Critical/High の権�
 - 通常ビルドはGoogle Fonts接続エラー。フォントmock+webpackでビルド確認し、本番の実フォント確認は別途。
 - 本番認証後往復、スマホ実機、別ブラウザCookie拒否は未検証。
 
+## APP00 ビジュアル Ver.2.1／APP01 STAGE 順路・MY LIFE BOOK（2026-12-05）
+- `tests/e2e/app00.e2e.mjs`（追加の確認）：HOME の実写キービジュアル・5 CHAPTER の写真カード・SVG 風景なし、QUEST01 HOOK のキービジュアルと固有背景（q01）、QUEST CLEAR の固有の一文と写真、VICTORY の実写背景（JOURNEY）、15 QUEST で背景写真 15 種（使い回しなし）、BOOK の革装表紙と章扉の写真。GRAND FINALE は 7 秒に合わせて待ち時間を短縮。
+- `tests/e2e/app01-visual.e2e.mjs`（追加の確認）：STAGE 順路の実写空撮・確定 9 地点・確定区間の道の点灯、MY LIFE BOOK の革装表紙と成果物 9 冊の写真表紙、成果物ページの革装見出し、5 端末幅（BOOK 一覧・家計簿を追加）で横はみ出しなし、順路のスクリーンショット。
+- 回帰：app01・app01-v2・v21・home・app02・app-links。
+- 未検証：実機、PNG 保存の実端末での動作（ブラウザ内の処理は E2E 外）、画面録画、4096px 素材。
+
 ## APP01 ビジュアル Ver.2.1（2026-12-04）
 - `tests/e2e/app01-visual.e2e.mjs`：HOME の写真ヒーロー（文字は HTML）と写真ロードマップ 10 件、SVG 地図なし。各 LEVEL のキービジュアル 10 種（重複なし・読み込み成功・LEVEL 番号が HTML）。ステージ別セクション（L01 8・L02 6・L05 4・L06 2・L07 6・L08 5）。L09・L10 は本人画像が無ければ「未作成」で見本を出さない。STAGE 管理のカード写真。成果物の表紙（象徴写真の注記）。閲覧で回答・状態・初回クリア日が変わらない。5 端末幅で横はみ出しなし。
 - 回帰：app01・app01-v2・v21・home・app00・app02・app-links。

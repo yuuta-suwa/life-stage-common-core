@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Compass } from "@/features/program/compass";
 
 /** 成果物ページの共通の枠（見出し・元にした回答の版・未確定の明示・PDF） */
 export function ArtifactSheet({ en, ja, sources, children, actions }: {
@@ -8,12 +7,11 @@ export function ArtifactSheet({ en, ja, sources, children, actions }: {
   return (
     <>
       <p className="ls-no-print" style={{ margin: "0 0 10px" }}><Link href="/apps/APP01/book" className="ls-small">← BOOK（成果物）</Link></p>
-      <article className="a1-sheet">
-        <header className="a1-sheet-head">
+      <article className="a1-sheet a1-sheet-book">
+        <header className="a1-sheet-head a1-leather-head">
           <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-            <Compass size={46} />
             <div style={{ flex: 1, minWidth: 200 }}>
-              <p className="ls-eyebrow">APP01｜THE FINAL DISCOVERY</p>
+              <p className="ls-eyebrow">MY LIFE BOOK｜APP01 THE FINAL DISCOVERY</p>
               <h1>{en}</h1>
               <p>{ja}</p>
             </div>

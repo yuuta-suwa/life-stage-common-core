@@ -6,6 +6,7 @@ import { loadProfile } from "@/features/app00/data";
 import { A0Nav } from "@/features/app00/nav";
 import "@/features/app00/app00.css";
 import "@/features/app00/app00-v2.css";
+import "@/features/app00/app00-v3.css";
 
 // 書体は自前配信（CSP の font-src 'self' のまま）。和文は分割配信のため preload しない
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--a0-font-en", display: "swap" });

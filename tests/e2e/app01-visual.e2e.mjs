@@ -88,6 +88,9 @@ const snapshot = (uid) => sql("select stage_no, status, answers::text a, first_c
     const items = p.getByTestId("a1-photo-journey").locator("li");
     expect(await items.count() === 10, "写真ロードマップ 10 件");
     expect(await p.locator(".a1-map svg").count() === 0, "SVG 地図は表示しない");
+    expect(await p.getByTestId("a1-route").locator("img.v3-route-photo").count() === 1, "STAGE 順路：実写の空撮の道");
+    expect(await p.locator(".v3-journey li.confirmed").count() === 9, "確定した 9 LEVEL が順路上で確定表示");
+    expect(await p.locator(".v3-route-svg .lit").count() === 1, "確定した区間の道が灯る");
     await p.screenshot({ path: path.join(SHOTS, "01-home-ipad.png"), fullPage: true });
   });
 
@@ -144,6 +147,17 @@ const snapshot = (uid) => sql("select stage_no, status, answers::text a, first_c
     await p.screenshot({ path: path.join(SHOTS, "04-quest-ipad.png"), fullPage: true });
   });
 
+  await step("MY LIFE BOOK：革装の表紙と、成果物ごとの実写の表紙（絵本風イラストなし）", async () => {
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/apps/APP01/book`);
+    expect(await p.getByTestId("a1-lifebook").count() === 1, "革装の MY LIFE BOOK");
+    expect(await p.locator(".a1-shelf .a1-art .cover img.ph").count() === 9, "成果物 9 冊の写真表紙");
+    await p.screenshot({ path: path.join(SHOTS, "05a-book-ipad.png"), fullPage: true });
+    await p.goto(`${BASE}/apps/APP01/book/budget`);
+    expect(await p.locator(".a1-leather-head").count() === 1, "成果物ページの革装の見出し");
+    await p.screenshot({ path: path.join(SHOTS, "05b-budget-ipad.png"), fullPage: true });
+  });
+
   await step("成果物：MY FUTURE LIFE STORY の表紙（本人画像が無い場合は象徴写真＋「写真はイメージです」）", async () => {
     const p = await ctx.newPage();
     await p.goto(`${BASE}/apps/APP01/book/story`);
@@ -173,12 +187,16 @@ const snapshot = (uid) => sql("select stage_no, status, answers::text a, first_c
     for (const [name, dev] of Object.entries(DEVICES)) {
       const c = await loginContext(browser, U, dev);
       const p = await c.newPage();
-      for (const u of ["/apps/APP01", "/apps/APP01/quest", "/apps/APP01/level/1", "/apps/APP01/level/7", "/apps/APP01/level/8", "/apps/APP01/book/story"]) {
+      for (const u of ["/apps/APP01", "/apps/APP01/quest", "/apps/APP01/level/1", "/apps/APP01/level/7", "/apps/APP01/level/8", "/apps/APP01/book", "/apps/APP01/book/budget", "/apps/APP01/book/story"]) {
         await p.goto(`${BASE}${u}`);
         expect(await noOverflow(p), `${name} ${u} で横はみ出し`);
       }
       await p.goto(`${BASE}/apps/APP01/level/2`);
       await p.screenshot({ path: path.join(SHOTS, `07-l02-${name}.png`), fullPage: false });
+      await p.goto(`${BASE}/apps/APP01`);
+      await p.getByTestId("a1-route").scrollIntoViewIfNeeded();
+      await p.waitForTimeout(2600);
+      await p.getByTestId("a1-route").screenshot({ path: path.join(SHOTS, `08-route-${name}.png`) });
       await c.close();
     }
   });

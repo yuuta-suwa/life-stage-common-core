@@ -23,7 +23,6 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Landscape scene="awakening" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <RecordTabs active="daily" />
         <p className="a0-eyebrow">DAILY VICTORY</p>

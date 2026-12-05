@@ -213,28 +213,66 @@ export function MyVisions({ images, title }: { images: { url: string; caption: s
 }
 
 /** HOME・STAGE：10ステージの写真ロードマップ */
+/** 実写の空撮（山あいの曲がりくねった道）上の 10 LEVEL の位置（写真 1200×675 基準。下から上へ登っていく） */
+const ROUTE: { x: number; y: number; side: "l" | "r" | "t" | "b" | "ru" }[] = [
+  { x: 858, y: 652, side: "ru" }, { x: 815, y: 560, side: "l" }, { x: 768, y: 470, side: "r" }, { x: 736, y: 385, side: "l" },
+  { x: 754, y: 300, side: "r" }, { x: 728, y: 226, side: "r" }, { x: 650, y: 186, side: "t" }, { x: 540, y: 168, side: "b" },
+  { x: 446, y: 128, side: "l" }, { x: 400, y: 36, side: "l" },
+];
+const ROUTE_PHOTO: Photo = { name: "route", alt: "山あいを縫うように続く一本の道（空撮）", pos: "50% 50%" };
+
+/**
+ * STAGE の順路（Ver.2.1 リアル調）：絵の山ではなく、実写の空撮写真の「現実の道」に 10 LEVEL の地点を重ねる。
+ * 確定した LEVEL までの道が金色に灯り、現在地が脈打つ。文字は写真に焼き込まず HTML。
+ */
 export function PhotoJourney({ states, current, href }: { states: Record<number, StageState>; current?: number; href: (n: number) => string }) {
+  let lit = 0;
+  while (lit < 10 && states[lit + 1] === "confirmed") lit++;
+  const d = (pts: typeof ROUTE) => pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
+  const cur = current ? STAGES.find((s) => s.no === current) : null;
   return (
-    <ol className="v3-journey" aria-label="人生設計の旅（10 LEVEL）" data-testid="a1-photo-journey">
-      {STAGES.map((s) => {
-        const st = states[s.no];
-        const isCur = current === s.no;
-        const label = `LEVEL ${lv(s.no)} ${LEVEL_SHORT[s.no - 1]}：${isCur ? "現在地・" : ""}${STATE_TEXT[st]}`;
-        const body = (
-          <>
-            <figure><Pic photo={STAGE_PHOTOS[s.no]} sizes="(min-width: 1024px) 200px, 44vw" base={640} /></figure>
-            <span className="lv">LEVEL {lv(s.no)}</span>
-            <b>{LEVEL_SHORT[s.no - 1]}</b>
-            <span className={`st ${isCur ? "current" : st}`}>{isCur ? "現在地" : STATE_TEXT[st]}</span>
-          </>
-        );
-        return (
-          <li key={s.no} className={`${st}${isCur ? " current" : ""}`}>
-            {st === "locked" ? <div aria-label={label} role="img">{body}</div> : <Link href={href(s.no)} aria-label={label}>{body}</Link>}
-          </li>
-        );
-      })}
-    </ol>
+    <section className="v3-route" data-testid="a1-route" aria-label="人生設計の旅（10 LEVEL）の順路">
+      <div className="v3-route-stage">
+        <div className="v3-route-canvas">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 静的な WebP を srcset で出し分ける（費用 0） */}
+        <img className="v3-route-photo" src={photoSrc(ROUTE_PHOTO)} srcSet={photoSrcSet(ROUTE_PHOTO)} sizes="(min-width: 1100px) 1100px, 100vw" alt={ROUTE_PHOTO.alt} decoding="async" />
+        <svg className="v3-route-svg" viewBox="0 0 1200 675" preserveAspectRatio="none" aria-hidden="true">
+          <path d={`${d(ROUTE)} L388 0`} className="all" />
+          {lit > 0 ? <path d={d(ROUTE.slice(0, lit + (lit < 10 ? 1 : 0)))} className="lit" pathLength={1} /> : null}
+        </svg>
+        <ol className="v3-journey" aria-label="人生設計の旅（10 LEVEL）" data-testid="a1-photo-journey">
+          {STAGES.map((s, i) => {
+            const st = states[s.no];
+            const isCur = current === s.no;
+            const pt = ROUTE[i];
+            const label = `LEVEL ${lv(s.no)} ${LEVEL_SHORT[s.no - 1]}：${isCur ? "現在地・" : ""}${STATE_TEXT[st]}`;
+            const body = (
+              <>
+                <span className="pin">{st === "confirmed" ? "✓" : lv(s.no)}</span>
+                <span className="card">
+                  <span className="lv">LEVEL {lv(s.no)}<span className={`st ${isCur ? "current" : st}`}>{isCur ? "現在地" : STATE_TEXT[st]}</span></span>
+                  <b>{LEVEL_SHORT[s.no - 1]}</b>
+                </span>
+              </>
+            );
+            return (
+              <li key={s.no} className={`${st}${isCur ? " current" : ""} side-${pt.side}`} style={{ left: `${(pt.x / 1200) * 100}%`, top: `${(pt.y / 675) * 100}%` }}>
+                {st === "locked" ? <div aria-label={label} role="img">{body}</div> : <Link href={href(s.no)} aria-label={label}>{body}</Link>}
+              </li>
+            );
+          })}
+        </ol>
+        </div>
+        <span className="v3-route-shade" aria-hidden="true" />
+        <p className="v3-route-title"><span>THE ROAD TO MY FUTURE</span>未来へ続く道 ｜ {lit} / 10 LEVEL 確定</p>
+      </div>
+      {cur ? (
+        <p className="v3-route-now">
+          <span>現在地</span>LEVEL {lv(cur.no)}｜{LEVEL_SHORT[cur.no - 1]}
+          {states[cur.no] !== "locked" ? <Link href={href(cur.no)}>この地点へ進む →</Link> : null}
+        </p>
+      ) : null}
+    </section>
   );
 }
 

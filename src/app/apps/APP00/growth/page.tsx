@@ -32,7 +32,6 @@ export default async function GrowthPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Landscape scene="summit" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <p className="a0-eyebrow">GROWTH</p>
         <h1 className="a0-title">成長の軌跡</h1>

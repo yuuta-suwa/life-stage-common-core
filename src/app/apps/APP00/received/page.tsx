@@ -22,7 +22,6 @@ export default async function ReceivedPage() {
   return (
     <>
       <Landscape scene="book" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <p className="a0-eyebrow">RECEIVED</p>
         <h1 className="a0-title">共有された BOOK</h1>

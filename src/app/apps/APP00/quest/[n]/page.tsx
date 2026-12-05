@@ -24,8 +24,7 @@ export default async function QuestPage({ params, searchParams }: { params: Prom
   if (questState(quests, no) === "locked") {
     return (
       <>
-        <Landscape scene={section.scene} />
-        <div className="a0-veil" />
+        <Landscape scene={section.scene} quest={no} />
         <main className="a0-main narrow">
           <div className="a0-panel" style={{ textAlign: "center" }}>
             <p className="a0-eyebrow">QUEST {String(no).padStart(2, "0")} ｜ {quest.en}</p>
@@ -43,9 +42,8 @@ export default async function QuestPage({ params, searchParams }: { params: Prom
   const context = treasureContext(treasuresOf(quests), no);
   return (
     <>
-      <Landscape scene={section.scene} />
-      <div className="a0-veil" />
-      <main className="a0-main narrow">
+      <Landscape scene={section.scene} quest={no} />
+      <main className="a0-main a0-qmain">
         <QuestRunner
           key={`${no}-${sp.view ?? ""}`}
           quest={quest}

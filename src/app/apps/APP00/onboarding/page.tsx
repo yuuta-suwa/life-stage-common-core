@@ -27,7 +27,6 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
     return (
       <>
         <Landscape scene={s.scene} />
-        <div className="a0-veil" />
         <main className="a0-main narrow a0-fs" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "flex-end", paddingBottom: 48 }}>
           <div className="a0-panel" key={n} style={{ textAlign: "center" }}>
             <p className="a0-eyebrow">ONBOARDING ｜ {n} / 3</p>
@@ -49,7 +48,6 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   return (
     <>
       <Landscape scene="awakening" />
-      <div className="a0-veil" />
       <main className="a0-main narrow a0-fs">
         <div className="a0-panel ivory">
           <p className="a0-eyebrow">BEFORE WE BEGIN</p>

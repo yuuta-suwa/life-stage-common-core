@@ -126,6 +126,9 @@ async function main() {
   await step("HOME：次の QUEST（01）が案内される", async () => {
     await p.goto(A0);
     await p.getByTestId("a0-next").waitFor();
+    expect(await p.getByTestId("a0-home-hero").count() === 1, "HOME：実写のキービジュアル（文字は HTML）");
+    expect(await p.getByTestId("a0-chapters").locator("li").count() === 5, "HOME：5 CHAPTER の写真カード");
+    expect(await p.locator(".a0-landscape svg").count() === 0, "絵本風の SVG 風景を使わない");
     await p.waitForTimeout(1200);
     await p.screenshot({ path: path.join(SHOTS, "a0-03-home.png") });
     await p.getByTestId("a0-next").click();
@@ -134,6 +137,8 @@ async function main() {
 
   await step("QUEST01：HOOK → STORY → MISSION（1問ずつ・自動保存）→ DISCOVERY（相談文コピー・手書きカード）→ MY TREASURE → CLEAR", async () => {
     await p.screenshot({ path: path.join(SHOTS, "a0-04-hook.png") });
+    expect(await p.getByTestId("a0-quest-hero").count() === 1, "QUEST HOOK：キービジュアル");
+    expect(await p.locator(".a0-landscape").getAttribute("data-photo") === "q01", "QUEST01 固有の背景写真");
     await p.getByRole("button", { name: "QUEST をはじめる" }).click();
     for (let i = 0; i < 5; i++) {
       const toMission = p.getByRole("button", { name: "MISSION へ" });
@@ -165,6 +170,8 @@ async function main() {
     await p.screenshot({ path: path.join(SHOTS, "a0-07-treasure.png") });
     await p.getByTestId("a0-confirm").click();
     await p.getByTestId("a0-clear").waitFor();
+    expect((await p.getByTestId("a0-clear-theme").innerText()).includes("人生の現在地が、整理されました。"), "QUEST CLEAR：QUEST 固有の一文");
+    expect(await p.locator(".a0-clear-bg").count() === 1, "QUEST CLEAR：写真");
     await p.waitForTimeout(1600);
     await p.screenshot({ path: path.join(SHOTS, "a0-08-clear.png") });
     const [row] = await sql("select status, version from public.a0_quests where user_id = $1 and quest_no = 1", [ids[U]]);
@@ -191,6 +198,7 @@ async function main() {
       await p.getByTestId("a0-victories").getByText(title).waitFor();
     }
     await p.getByRole("radio", { name: /JOURNEY/ }).first().click();
+    expect(((await p.getByTestId("a0-vj-photo").getAttribute("href")) ?? "").includes("vj-journey"), "VICTORY：テンプレートの実写背景（現実の道）");
     await p.getByTestId("a0-vj-play").click();
     await p.waitForTimeout(5000);
     await p.screenshot({ path: path.join(SHOTS, "a0-10-victory-play.png") });
@@ -217,6 +225,12 @@ async function main() {
     await p.goto(`${A0}/map`);
     await p.waitForTimeout(2200);
     await p.screenshot({ path: path.join(SHOTS, "a0-12-map-all.png") });
+    const photos = new Set();
+    for (let n = 1; n <= 15; n++) {
+      await p.goto(`${A0}/quest/${n}?view=treasure`);
+      photos.add(await p.locator(".a0-landscape").first().getAttribute("data-photo"));
+    }
+    expect(photos.size === 15, `15 QUEST で背景写真を使い回さない（${photos.size} 種）`);
     await p.goto(`${A0}/statement/roman?first=1`);
     await p.waitForTimeout(3600);
     await p.screenshot({ path: path.join(SHOTS, "a0-13-roman.png") });
@@ -229,11 +243,11 @@ async function main() {
     await p.locator("#final_text").fill(TREASURES[15]);
     await p.getByRole("button", { name: "この言葉で確定する" }).click();
     await p.waitForURL(/finale/);
-    await p.waitForTimeout(7500);
+    await p.waitForTimeout(2600);
     await p.screenshot({ path: path.join(SHOTS, "a0-15-finale-mid.png") });
     await p.getByRole("button", { name: /一時停止/ }).click();
     const s1 = await p.getByTestId("a0-finale").getAttribute("data-scene");
-    await p.waitForTimeout(3500);
+    await p.waitForTimeout(2000);
     expect(s1 === (await p.getByTestId("a0-finale").getAttribute("data-scene")), "一時停止中は場面が進まない");
     await p.getByRole("button", { name: /再生/ }).click();
     await p.getByRole("button", { name: "スキップ" }).click();
@@ -246,11 +260,13 @@ async function main() {
 
   await step("BOOK：表紙・目次（20章）・章めくり・全章（PDF 用）・版の保存", async () => {
     await p.getByTestId("a0-bookcover").waitFor();
+    expect(await p.locator(".a0-bookcover.a0-leather").count() === 1, "BOOK：革装の表紙");
     await p.waitForTimeout(1200);
     await p.screenshot({ path: path.join(SHOTS, "a0-17-book.png"), fullPage: true });
     expect(await p.locator(".a0-toc li").count() === 20, "目次は20章");
     await p.goto(`${A0}/book?ch=14`);
     await p.locator("h2", { hasText: "ROMAN STATEMENT" }).waitFor();
+    expect(await p.locator(".a0-ed-plate img").count() === 1, "BOOK：章の扉写真");
     expect(await p.getByText(TREASURES[13]).count() > 0, "第14章に ROMAN STATEMENT の本文");
     await p.waitForTimeout(1200);
     await p.screenshot({ path: path.join(SHOTS, "a0-18-chapter.png"), fullPage: true });

@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { A0, QUESTS, SECTIONS, questByNo } from "@/features/app00/content";
 import { loadProfile, loadQuests, progressOf, questState, STATE_LABEL, todayJst } from "@/features/app00/data";
 import { Landscape } from "@/features/app00/landscape";
+import { A0Pic, CineHero } from "@/features/app00/cine";
+import { CHAPTER_PHOTOS, QUEST_PHOTOS } from "@/features/app00/photos";
 import { IconBook, IconRecord, IconStar } from "@/features/app00/icons";
 
 /** S02 HOME｜旅の拠点（いちばん大きく「次の QUEST へ進む」） */
@@ -28,37 +30,39 @@ export default async function App00Home({ searchParams }: { searchParams: Promis
   return (
     <>
       <Landscape scene={p.scene} />
-      <div className="a0-veil" />
       <main className="a0-main">
-        <header className="a0-home-head">
-          <p className="a0-app">APP00｜SELF DISCOVERY</p>
-          <h1 className="a0-title-en" style={{ fontSize: "clamp(28px, 4.6vw, 48px)" }}>THE DISCOVERY OF MY LIFE</h1>
-          <p className="a0-tagline">自分という、まだ知らない可能性に出会う旅。{name ? `― ${name} さんの物語` : ""}</p>
-        </header>
-        <div className="a0-home-status">
-          <span>CHAPTER <b>{p.done ? "COMPLETE" : `${p.section.en}`}</b>{p.done ? "" : `｜${p.section.ja}`}</span>
-          <span><b data-testid="a0-progress">{p.completed.length} / 15 DISCOVERIES</b>｜QUEST 進捗</span>
-        </div>
+        <CineHero photo={nextQ ? QUEST_PHOTOS[nextQ.no] : CHAPTER_PHOTOS.discovery} tall testId="a0-home-hero"
+          eyebrow="APP00｜SELF DISCOVERY"
+          title={<h1 className="a0-cine-title">THE DISCOVERY OF MY LIFE</h1>}
+          sub={<p>自分という、まだ知らない可能性に出会う旅。{name ? `― ${name} さんの物語` : ""}</p>}>
+          <div className="a0-home-status">
+            <span>{p.done ? <b>ALL CHAPTERS COMPLETE</b> : <>{CHAPTER_PHOTOS[p.section.id].label}｜<b>{p.section.en}</b>｜{p.section.ja}</>}</span>
+            <span><b data-testid="a0-progress">{p.completed.length} / 15 DISCOVERIES</b>｜QUEST 進捗</span>
+          </div>
+        </CineHero>
         {sp.welcome ? <p className="a0-notice ok" style={{ marginTop: 12 }}>旅がはじまりました。まずは QUEST 01 から。自分のペースで進めてください。</p> : null}
 
-        <section className="a0-panel" style={{ marginTop: 18, textAlign: "center", padding: "30px 22px" }}>
+        <section className="a0-panel a0-next" style={{ marginTop: 18 }}>
           {nextQ ? (
-            <>
-              <p className="a0-eyebrow">NEXT QUEST {String(nextQ.no).padStart(2, "0")}</p>
-              <h2 className="a0-title-en" style={{ fontSize: "clamp(26px, 4.6vw, 42px)" }}>{nextQ.en}</h2>
-              <p className="a0-muted" style={{ margin: "4px 0 10px" }}>{nextQ.ja}{nextState && nextState !== "not_started" ? ` ｜ ${STATE_LABEL[nextState]}` : ""}</p>
-              <p className="a0-lead" style={{ maxWidth: 560, margin: "0 auto 18px" }}>{nextQ.hook}</p>
-              <Link className="a0-btn primary big" href={`${A0}/quest/${nextQ.no}`} data-testid="a0-next">次の QUEST へ進む</Link>
-            </>
+            <div className="a0-next-grid">
+              <figure><A0Pic photo={QUEST_PHOTOS[nextQ.no]} sizes="(min-width: 900px) 360px, 92vw" /></figure>
+              <div>
+                <p className="a0-eyebrow">NEXT QUEST {String(nextQ.no).padStart(2, "0")}</p>
+                <h2 className="a0-title-en" style={{ fontSize: "clamp(24px, 3.6vw, 38px)" }}>{nextQ.en}</h2>
+                <p className="a0-muted" style={{ margin: "4px 0 10px" }}>{nextQ.ja}{nextState && nextState !== "not_started" ? ` ｜ ${STATE_LABEL[nextState]}` : ""}</p>
+                <p className="a0-lead" style={{ margin: "0 0 18px" }}>{nextQ.hook}</p>
+                <Link className="a0-btn primary big" href={`${A0}/quest/${nextQ.no}`} data-testid="a0-next">次の QUEST へ進む</Link>
+              </div>
+            </div>
           ) : (
-            <>
+            <div style={{ textAlign: "center" }}>
               <p className="a0-eyebrow">FINAL DISCOVERY</p>
               <h2 className="a0-title">旅の発見を、一冊の本に。</h2>
               <div className="a0-row" style={{ justifyContent: "center" }}>
                 <Link className="a0-btn primary big" href={profile.final_confirmed_at ? `${A0}/book` : `${A0}/final`}>{profile.final_confirmed_at ? "私の人生の本を開く" : "3つの発見を統合する"}</Link>
                 {profile.final_confirmed_at ? <Link className="a0-btn" href={`${A0}/next`}>次の旅へ</Link> : null}
               </div>
-            </>
+            </div>
           )}
           <div className="a0-row" style={{ justifyContent: "center", marginTop: 22, gap: 6 }} aria-label="15 QUEST の進み具合">
             {QUESTS.map((q) => {
@@ -72,6 +76,29 @@ export default async function App00Home({ searchParams }: { searchParams: Promis
             })}
           </div>
           <p className="a0-small a0-muted" style={{ margin: "8px 0 0" }}>✦ 確定済み ｜ 紺 進行中・未開始 ｜ 白 まだ開いていません</p>
+        </section>
+
+        <section style={{ marginTop: 22 }} aria-labelledby="a0-chapters">
+          <h2 className="a0-sec-h" id="a0-chapters"><b>5 CHAPTERS</b><span>人生という映画の、5つの章</span></h2>
+          <ol className="a0-chapters" data-testid="a0-chapters">
+            {SECTIONS.map((s) => {
+              const c = CHAPTER_PHOTOS[s.id];
+              const done = s.quests.filter((n) => questState(quests, n) === "completed").length;
+              const open = s.quests.some((n) => questState(quests, n) !== "locked");
+              return (
+                <li key={s.id} className={`${open ? "" : "locked"}${s.id === p.section.id && !p.done ? " current" : ""}`}>
+                  <Link href={`${A0}/map#q-${s.quests[0]}`} aria-label={`${c.label} ${s.en}：${done} / ${s.quests.length} QUEST 確定`}>
+                    <A0Pic photo={c} sizes="(min-width: 900px) 190px, 46vw" />
+                    <span className="shade" aria-hidden="true" />
+                    <span className="lb">{c.label}</span>
+                    <b>{s.en}</b>
+                    <small>{s.ja}</small>
+                    <span className="pg">{done} / {s.quests.length}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
         </section>
 
         <div className="a0-grid2" style={{ marginTop: 16 }}>

@@ -21,7 +21,6 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Landscape scene="awakening" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <RecordTabs active="practice" />
         <p className="a0-eyebrow">30 DAYS PRACTICE</p>

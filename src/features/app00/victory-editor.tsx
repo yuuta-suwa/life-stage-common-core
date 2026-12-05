@@ -6,6 +6,8 @@ import { confirmJourney, deleteVictory, reorderVictories, saveJourney, saveVicto
 import { messageFor } from "@/lib/errors";
 import { A0, JOURNEY_REFLECTION, PERIODS, TEMPLATES, VICTORY_CATEGORIES } from "./content";
 import { JourneyArt, downloadPng, type Template } from "./journey-art";
+import { A0Pic } from "./cine";
+import { TEMPLATE_PHOTOS } from "./photos";
 
 type V = { id: string; category: string; period: string; age_label: string; title: string; action: string; result: string; strength: string; included: boolean };
 const EMPTY = { category: "achievement", period: "childhood", age_label: "", title: "", action: "", result: "", strength: "" };
@@ -142,8 +144,13 @@ export function VictoryEditor({ initial, template: t0, reflection: r0, version, 
 
       <section className="a0-panel">
         <p className="a0-eyebrow">VISUALIZE ｜ テンプレート</p>
-        <div className="a0-opts" role="radiogroup" aria-label="作品のテンプレート">
-          {TEMPLATES.map((tp) => <button key={tp.value} type="button" role="radio" aria-checked={template === tp.value} onClick={() => { setTemplate(tp.value); void saveJourney(tp.value, null); }}>{tp.en}｜{tp.ja}</button>)}
+        <div className="a0-opts a0-tpl" role="radiogroup" aria-label="作品のテンプレート">
+          {TEMPLATES.map((tp) => (
+            <button key={tp.value} type="button" role="radio" aria-checked={template === tp.value} onClick={() => { setTemplate(tp.value); void saveJourney(tp.value, null); }}>
+              <A0Pic photo={TEMPLATE_PHOTOS[tp.value]} sizes="(min-width: 900px) 220px, 45vw" />
+              <span><b>{tp.en}</b>｜{tp.ja}<small>{TEMPLATE_PHOTOS[tp.value].mood}</small></span>
+            </button>
+          ))}
         </div>
         <div className="a0-row" style={{ marginTop: 12 }}>
           <button type="button" className="a0-btn primary big" onClick={play} data-testid="a0-vj-play">{version || played ? "作品をもう一度見る" : "私の VICTORY JOURNEY をつくる"}</button>

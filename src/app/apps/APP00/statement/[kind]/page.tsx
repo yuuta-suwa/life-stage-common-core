@@ -30,7 +30,6 @@ export default async function StatementPage({ params, searchParams }: { params: 
   return (
     <>
       <Landscape scene={k.scene} />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <section className={`a0-statement${play ? " play" : ""}`} data-testid="a0-statement">
           <svg className="a0-st-symbol" viewBox="0 0 360 240" aria-hidden="true">

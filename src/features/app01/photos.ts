@@ -11,7 +11,7 @@ export const photoSrc = (p: Photo) => `/app01/photo/${p.name}.webp`;
 /** 実ファイルの幅：キービジュアル（home・l01〜l10）は 1280／2560px、カードは 640／1200px */
 const isKey = (p: Photo) => p.name === "home" || /^l\d\d$/.test(p.name);
 export const photoSrcSet = (p: Photo) =>
-  isKey(p) ? `/app01/photo/${p.name}.webp 1280w, /app01/photo/${p.name}@2.webp 2560w` : `/app01/photo/${p.name}.webp 640w, /app01/photo/${p.name}@2.webp 1200w`;
+  p.name === "route" ? "/app01/photo/route.webp 1600w, /app01/photo/route@2.webp 2560w" : isKey(p) ? `/app01/photo/${p.name}.webp 1280w, /app01/photo/${p.name}@2.webp 2560w` : `/app01/photo/${p.name}.webp 640w, /app01/photo/${p.name}@2.webp 1200w`;
 
 export const HOME_PHOTO: Photo = { name: "home", alt: "海の上に広がる、雲間から差し込む朝の光", pos: "50% 45%" };
 

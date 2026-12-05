@@ -18,7 +18,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <Landscape scene="awakening" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <p className="a0-eyebrow">SETTINGS</p>
         <h1 className="a0-title">設定</h1>

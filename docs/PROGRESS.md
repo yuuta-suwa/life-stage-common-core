@@ -1,5 +1,14 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-05 (18) APP00 ビジュアル Ver.2.1／APP01 STAGE 順路・MY LIFE BOOK のリアル調（D-80〜D-84）
+- APP00：絵本風の SVG 風景を全画面から撤去し、場面・QUEST ごとの実写写真（Pexels・WebP）に置き換え。15 QUEST・5 CHAPTER・VICTORY 4 テンプレートに独立したキービジュアル（使い回しなし）。HOME は映画のタイトルカード風のヒーロー＋5 CHAPTER の写真カード、MAP は章バナーと QUEST サムネイル、QUEST は HOOK のキービジュアル・STORY の扉写真・MISSION の 2 カラム（iPad 横・PC）と設問写真（Q01 6 領域・Q02 4 作品の象徴写真・Q07 5 欲求）。
+- 演出：QUEST CLEAR は QUEST 固有の写真と一文、CHAPTER CLEAR を追加、GRAND FINALE を約 7 秒に。演出 OFF・視差効果を減らす設定で停止。
+- VICTORY JOURNEY：実写背景（階段の建築・現実の道・大樹・山並み）、PNG 保存は写真を埋め込んで書き出す。BOOK：濃紺の革・金箔押しの表紙、上質紙の編集レイアウトと章扉の写真（20 章・PDF・版・共有は変更なし）。
+- APP01：STAGE 進捗を実写の空撮の道に 10 LEVEL を重ねた順路に変更（確定区間が金色に灯る・現在地が脈打つ）。MY LIFE BOOK を革装の表紙＋成果物ごとの写真表紙に、成果物ページを革装の見出し＋上質紙に。
+- DB・回答・進捗・判定・認証・権限・APP 連携の変更なし。素材一覧・素材依頼リスト（ChatGPT 指示文・置き換えるファイル）は `docs/APP00_VISUAL_V21.md`。
+- 検証：lint・typecheck・単体＋DB 223・build、E2E（結果は下記）。
+- 未検証：実機（iPhone・iPad）、4096px 級素材（最大 2560px）、画面録画、実端末での PNG 保存・印刷。
+
 ## 2026-12-04 (17) APP01 ビジュアル Ver.2.1｜THE STORY OF MY FUTURE（D-77〜D-79）
 - 10 ステージそれぞれに独立した写実的キービジュアル（Pexels・WebP 2 サイズ）。LEVEL 番号・英日タイトル・テーマ・目的は HTML で重ねる。
 - ワーク画面：iPad 横・PC は左にテーマ写真と進捗、右に質問（iPhone は縦 1 列）。

@@ -1,5 +1,11 @@
 # TODO｜未完了作業・依頼事項・確認事項
 
+## APP00 ビジュアル Ver.2.1／APP01 STAGE 順路・MY LIFE BOOK（2026-12-05）
+- 発注者確認：写真の選定（差し替えは同じファイル名で置き換え。`docs/APP00_VISUAL_V21.md` §5 の素材依頼リスト）。
+- 4096px 級の素材（指示書の目標解像度）：ChatGPT 等での制作または撮影。有料サービスは事前承認。
+- 実機（iPhone Safari・iPad 横）で、背景写真の読み込み速度・CLEAR／CHAPTER CLEAR／GRAND FINALE の演出・VICTORY の PNG 保存・BOOK の印刷（PDF）を確認。
+- 画面録画（指示書の検証項目）。
+
 ## APP01 ビジュアル Ver.2.1（2026-12-04）
 - 発注者確認：LIFE STAGE 2.0 の名称（承認済み「共通ビジョン」／指示書「自己実現に向けた学習と成長戦略」）。
 - 発注者確認：写真の選定（差し替え希望があれば `photos.ts` と `public/app01/photo/` を差し替え）。

@@ -10,7 +10,9 @@ import {
   type Answers, type CardKind, type Discovery, type DiscoveryCard, type Quest, type Question,
 } from "./content";
 import { buildDiscoveryPrompt } from "./ai";
-import { QuestSymbol } from "./icons";
+import { A0Pic, CineHero } from "./cine";
+import { CHAPTER_PHOTOS, QUEST_PHOTOS, missionPhoto } from "./photos";
+import { sectionOf } from "./content";
 
 type Step = "hook" | "story" | "mission" | "discovery" | "treasure" | "clear";
 const STEPS: { key: Step; en: string; ja: string }[] = [
@@ -31,6 +33,9 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
 }) {
   const router = useRouter();
   const completed = initial?.status === "completed";
+  const sec = sectionOf(quest.no);
+  /** CHAPTER CLEAR：その章の最後の QUEST を確定したとき（演出のみ。進捗・判定は変えない） */
+  const chapterEnd = sec.quests[sec.quests.length - 1] === quest.no;
   const [step, setStep] = useState<Step>(() => {
     if (completed) return view === "edit" ? "mission" : "treasure";
     if (!initial) return "hook";
@@ -183,11 +188,12 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
       {/* ---------- HOOK ---------- */}
       {step === "hook" ? (
         <section className="a0-hook a0-slide">
-          <p className="a0-qno">{String(quest.no).padStart(2, "0")}</p>
-          <h1 className="a0-title-en">{quest.en}</h1>
-          <p className="a0-muted" style={{ margin: "6px 0 18px" }}>{quest.ja}</p>
-          <hr className="a0-goldline" />
-          <p className="a0-lead" style={{ maxWidth: 620, margin: "0 auto 22px", fontSize: "clamp(20px, 3vw, 26px)" }}>{quest.hook}</p>
+          <CineHero photo={QUEST_PHOTOS[quest.no]} tall testId="a0-quest-hero"
+            eyebrow={<>{CHAPTER_PHOTOS[sec.id].label}｜QUEST {String(quest.no).padStart(2, "0")}</>}
+            title={<h1 className="a0-cine-title">{quest.en}</h1>}
+            sub={<p>{quest.ja}</p>}>
+            <p className="a0-cine-hook">{quest.hook}</p>
+          </CineHero>
           <div className="a0-panel" style={{ maxWidth: 560, margin: "0 auto 22px", textAlign: "left" }}>
             <p className="a0-eyebrow">THIS QUEST</p>
             <p style={{ margin: 0 }}>{quest.gain}</p>
@@ -199,7 +205,8 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
 
       {/* ---------- STORY ---------- */}
       {step === "story" ? (
-        <section className="a0-panel ivory a0-slide" key={`s${storyIdx}`}>
+        <section className="a0-panel ivory a0-slide a0-story-panel" key={`s${storyIdx}`}>
+          <figure className="a0-story-fig"><A0Pic photo={QUEST_PHOTOS[quest.no]} sizes="(min-width: 900px) 860px, 92vw" /></figure>
           <div className="a0-story">
             <p className="a0-eyebrow">STORY {storyIdx + 1} / {quest.story.length}</p>
             <h2>{quest.story[storyIdx].title}</h2>
@@ -217,6 +224,13 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
 
       {/* ---------- MISSION ---------- */}
       {step === "mission" && q ? (
+        <div className="a0-mission">
+        <aside className="a0-maside" aria-label="この QUEST の目的">
+          <figure><A0Pic photo={QUEST_PHOTOS[quest.no]} sizes="(min-width: 1024px) 320px, 0px" /></figure>
+          <p className="a0-eyebrow" style={{ margin: "12px 0 2px" }}>QUEST {String(quest.no).padStart(2, "0")}｜MISSION</p>
+          <p className="t">{quest.ja}</p>
+          <p className="a0-small a0-muted" style={{ margin: 0 }}>{quest.gain}</p>
+        </aside>
         <section>
           {quest.no === 5 ? (
             <div className="a0-panel" style={{ marginBottom: 14 }}>
@@ -227,6 +241,9 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
           ) : null}
           <div className="a0-progress" aria-hidden="true"><i style={{ width: `${((qIdx + 1) / quest.questions.length) * 100}%` }} /></div>
           <div className="a0-panel ivory a0-slide" key={q.id}>
+            {(() => { const mp = missionPhoto(quest.no, q.id, q.group); return mp ? (
+              <figure className="a0-mphoto" data-testid="a0-mphoto"><A0Pic photo={mp} sizes="(min-width: 1024px) 600px, 92vw" /><figcaption>{mp.caption}</figcaption></figure>
+            ) : null; })()}
             {groupStart && q.group ? (
               <div style={{ marginBottom: 12 }}>
                 <p className="a0-eyebrow" style={{ margin: 0 }}>{q.group}</p>
@@ -261,6 +278,7 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
             <p className="a0-small a0-muted">まだ答えていない設問：{missing.map((m) => m.id).join("、")}（設問番号を押すと移動します）</p>
           ) : null}
         </section>
+        </div>
       ) : null}
 
       {/* ---------- DISCOVERY（AI は落ち着いた対話パートナー。分析中の偽アニメーションは出さない） ---------- */}
@@ -374,13 +392,15 @@ export function QuestRunner({ quest, initial, context, victoryCount, next, view 
 
       {/* ---------- QUEST CLEAR（静かな達成感：0.4秒で落ち着き→象徴が光る→発見→光の道） ---------- */}
       {step === "clear" && clear ? (
-        <div className="a0-clear a0-fs" role="dialog" aria-modal="true" aria-labelledby="a0-clear-title" data-testid="a0-clear">
+        <div className={`a0-clear a0-fs${chapterEnd ? " chapter" : ""}`} role="dialog" aria-modal="true" aria-labelledby="a0-clear-title" data-testid="a0-clear">
+          <A0Pic photo={chapterEnd ? CHAPTER_PHOTOS[sec.id] : QUEST_PHOTOS[quest.no]} sizes="100vw" className="a0-clear-bg" priority />
           <div className="a0-clear-inner a0-panel">
-            <QuestSymbol className="a0-symbol" />
+            {chapterEnd ? <p className="a0-clear-chapter" data-testid="a0-chapter-clear">{CHAPTER_PHOTOS[sec.id].label} CLEAR ｜ {sec.en}</p> : null}
             <p className="a0-eyebrow">QUEST {String(quest.no).padStart(2, "0")} CLEAR</p>
+            <p className="a0-clear-theme a0-clear-msg" data-testid="a0-clear-theme">{QUEST_PHOTOS[quest.no].clear}</p>
             <h2 className="a0-title a0-clear-msg" id="a0-clear-title">新しい発見が、あなたの人生に加わりました。</h2>
             <p className="a0-treasure-text a0-clear-msg" style={{ fontFamily: "var(--a0-serif)", maxHeight: "30vh", overflow: "auto" }}>{treasure}</p>
-            <svg className="a0-clear-road" viewBox="0 0 400 40" width="100%" height="40" aria-hidden="true"><path d="M10 30 C 120 30, 200 8, 390 10" stroke="#c5a35e" strokeWidth="3" fill="none" strokeLinecap="round" /><circle cx="390" cy="10" r="5" fill="#fff6dc" /></svg>
+            <span className="a0-clear-line" aria-hidden="true" />
             <p className="a0-small a0-muted a0-clear-msg">「私の発見」に保存しました（第{clear.version}版）</p>
             <div className="a0-row a0-clear-actions" style={{ justifyContent: "center" }}>
               {quest.statement ? <Link className="a0-btn primary" href={`${A0}/statement/${quest.statement}?first=1`}>{quest.statement.toUpperCase()} STATEMENT を見る</Link>

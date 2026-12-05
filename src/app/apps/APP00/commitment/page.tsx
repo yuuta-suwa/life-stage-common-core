@@ -24,7 +24,6 @@ export default async function CommitmentPage({ searchParams }: { searchParams: P
   return (
     <>
       <Landscape scene="awakening" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <RecordTabs active="commitment" />
         <p className="a0-eyebrow">SELF COMMITMENT</p>

@@ -6,7 +6,8 @@ import { A0 } from "@/features/app00/content";
 import { loadProfile } from "@/features/app00/data";
 import { buildBook, type Book, type BookChapter } from "@/features/app00/book";
 import { Landscape } from "@/features/app00/landscape";
-import { TreeEmblem } from "@/features/app00/icons";
+import { A0Pic } from "@/features/app00/cine";
+import { chapterPhoto } from "@/features/app00/photos";
 import { Flash } from "@/features/app00/record-tabs";
 import { PrintButton } from "@/features/app00/print-button";
 import { SubmitButton } from "@/components/submit-button";
@@ -16,13 +17,15 @@ type SP = { ch?: string; view?: string; a?: string; b?: string; ok?: string; err
 
 function Chapter({ c }: { c: BookChapter }) {
   return (
-    <article className="a0-book-page a0-chapter" id={`ch-${c.no}`} key={c.no}>
-      <p className="a0-eyebrow">CHAPTER {String(c.no).padStart(2, "0")}</p>
-      <h2>{c.en}</h2>
-      <p className="a0-muted" style={{ margin: "2px 0 8px" }}>{c.ja}</p>
+    <article className="a0-book-page a0-chapter a0-ed" id={`ch-${c.no}`} key={c.no} data-testid="a0-book-chapter">
+      <figure className="a0-ed-plate"><A0Pic photo={chapterPhoto(c.no)} sizes="(min-width: 1000px) 920px, 100vw" /><figcaption>CHAPTER {String(c.no).padStart(2, "0")}</figcaption></figure>
+      <header className="a0-ed-head">
+        <span className="a0-ed-no" aria-hidden="true">{String(c.no).padStart(2, "0")}</span>
+        <div><p className="a0-eyebrow">CHAPTER {String(c.no).padStart(2, "0")}</p><h2>{c.en}</h2><p className="a0-ed-ja">{c.ja}</p></div>
+      </header>
       {!c.complete ? <p className="a0-chip">未完成の章 ― 関係する QUEST を確定すると完成します</p> : null}
       {c.sections.length ? c.sections.map((s, i) => (
-        <section key={i}><h3>{s.title}</h3><p className="a0-pre" style={{ margin: 0, fontFamily: "var(--a0-serif)", lineHeight: 1.95 }}>{s.text}</p></section>
+        <section key={i} className="a0-ed-sec"><h3>{s.title}</h3><p className="a0-pre a0-ed-text">{s.text}</p></section>
       )) : <p className="a0-muted">まだ内容がありません。推測で埋めることはしません。</p>}
     </article>
   );
@@ -188,7 +191,6 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Landscape scene="book" />
-      <div className="a0-veil" />
       <main className="a0-main">
         <p className="a0-eyebrow a0-noprint">MY SELF DISCOVERY BOOK</p>
         <h1 className="a0-title a0-noprint">私の人生の本</h1>
@@ -201,11 +203,16 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
 
 function Cover({ book, name }: { book: Book; name: string }) {
   return (
-    <div className="a0-bookcover" data-testid="a0-bookcover">
-      <TreeEmblem size={110} />
-      <p className="a0-en" style={{ margin: 0, fontSize: 13, letterSpacing: "0.3em" }}>MY SELF DISCOVERY BOOK</p>
-      <p style={{ fontFamily: "var(--a0-serif)", fontSize: 24, margin: 0, color: "#f5ecd3" }}>{name || book.owner_name}</p>
-      <p className="a0-small" style={{ margin: 0, color: "#cdbd93" }}>{book.completed_at ? `完成日 ${new Date(book.completed_at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}` : "旅の途中"}</p>
+    <div className="a0-bookstage">
+      <div className="a0-bookcover a0-leather" data-testid="a0-bookcover">
+        <span className="a0-foil-frame" aria-hidden="true" />
+        <p className="a0-foil a0-foil-sm">LIFE STAGE ｜ APP00</p>
+        <span className="a0-foil-rule" aria-hidden="true" />
+        <p className="a0-foil a0-foil-title">MY SELF<br />DISCOVERY<br />BOOK</p>
+        <span className="a0-foil-rule" aria-hidden="true" />
+        <p className="a0-foil a0-foil-name">{name || book.owner_name}</p>
+        <p className="a0-foil a0-foil-sm">{book.completed_at ? `完成日 ${new Date(book.completed_at).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" })}` : "旅の途中"}</p>
+      </div>
     </div>
   );
 }

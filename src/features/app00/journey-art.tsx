@@ -1,8 +1,10 @@
 "use client";
 import { PERIODS, VICTORY_CATEGORIES } from "./content";
+import { TEMPLATE_PHOTOS } from "./photos";
 
 /**
- * VICTORY JOURNEY の作品（4テンプレート）。背景と文字を分離した SVG で、本人が記録した経験だけを描く。
+ * VICTORY JOURNEY の作品（4テンプレート）。背景は実写（階段の建築・現実の道・大樹・雄大な山並み）、
+ * その上に本人が記録した経験だけを HTML/SVG の文字で重ねる（文字は写真に焼き込まない）。
  * 経験・年齢・人物・成果を創作しない。経験を件数や難易度で順位づけしない（全て同じ大きさ）。
  */
 export type ArtItem = { id: string; title: string; period: string; age_label: string; category: string };
@@ -50,7 +52,7 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
         {items.map((it, i) => {
           const x = 120 + i * stepW;
           const y = H - 120 - (i + 1) * stepH;
-          return <rect key={`s${it.id}`} className="a0-vj-item" style={{ ["--i" as string]: i }} x={x} y={y} width={W - 120 - x} height={stepH} fill={`hsl(42 ${55 - i}% ${90 - (i % 2) * 4}%)`} stroke="#d9c48e" />;
+          return <rect key={`s${it.id}`} className="a0-vj-item" style={{ ["--i" as string]: i }} x={x} y={y} width={W - 120 - x} height={stepH} fill="#ffffff" fillOpacity={0.16 + (i % 2) * 0.06} stroke="#e9dcb9" strokeOpacity="0.8" />;
         })}
         {items.map((it, i) => {
           const x = 120 + i * stepW;
@@ -81,11 +83,8 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
     const baseY = 380;
     body = (
       <>
-        <circle cx="600" cy="190" r="150" fill="#b5cfa9" opacity="0.85" />
-        <circle cx="490" cy="240" r="100" fill="#a9c6a2" opacity="0.85" />
-        <circle cx="710" cy="240" r="105" fill="#9fbd9a" opacity="0.85" />
-        <path d={`M575 ${baseY} C 580 320, 570 280, 560 250 L640 250 C 630 280, 620 320, 625 ${baseY} Z`} fill="#8f7a52" />
-        <text x="600" y="180" textAnchor="middle" fontSize="26" fill="#141b23" fontFamily="serif" fontWeight="700">現在の自分</text>
+        <rect x="490" y="146" width="220" height="50" rx="25" fill="#fffdf8" fillOpacity="0.94" stroke="#c5b38b" />
+        <text x="600" y="180" textAnchor="middle" fontSize="24" fill="#141b23" fontFamily="serif" fontWeight="700">現在の自分</text>
         {items.map((it, i) => {
           const col = i % 3;
           const row = Math.floor(i / 3);
@@ -93,7 +92,7 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
           const y = baseY + 120 + row * 150;
           return (
             <g key={it.id}>
-              <path className="a0-vj-path" d={`M600 ${baseY} C 600 ${baseY + 60}, ${x} ${y - 80}, ${x} ${y}`} stroke="#a2875a" strokeWidth="5" fill="none" opacity="0.7" />
+              <path className="a0-vj-path" d={`M600 ${baseY} C 600 ${baseY + 60}, ${x} ${y - 80}, ${x} ${y}`} stroke="#f3e6c4" strokeWidth="4" fill="none" opacity="0.9" />
               <Label x={x} y={y} item={it} i={i} />
             </g>
           );
@@ -105,8 +104,6 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
     const pts = items.map((_, i) => ({ x: 300 + (i % 2 ? 520 : 0) + (i * 37) % 120, y: H - 120 - (i + 1) * ((H - 260) / (n + 1)) }));
     body = (
       <>
-        <path d={`M80 ${H - 40} L600 90 L1120 ${H - 40} Z`} fill="#c8d4dc" />
-        <path d="M600 90 L520 260 L585 220 L625 270 L680 230 Z" fill="#fffaf2" />
         <path className="a0-vj-path" d={[`M600 ${H - 40}`, ...pts.map((p) => `L${p.x} ${p.y}`), "L600 110"].join(" ")} stroke="#fff6dc" strokeWidth="5" strokeDasharray="12 10" fill="none" />
         {items.map((it, i) => (
           <g key={it.id}>
@@ -114,7 +111,8 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
             <Label x={pts[i].x + (i % 2 ? -24 : 24)} y={pts[i].y - 28} item={it} anchor={i % 2 ? "end" : "start"} i={i} />
           </g>
         ))}
-        <text x="600" y="70" textAnchor="middle" fontSize="22" fill="#141b23" fontFamily="serif" fontWeight="700">NOW</text>
+        <rect x="550" y="46" width="100" height="36" rx="18" fill="#fffdf8" fillOpacity="0.94" stroke="#c5b38b" />
+        <text x="600" y="71" textAnchor="middle" fontSize="20" fill="#141b23" fontFamily="serif" fontWeight="700">NOW</text>
       </>
     );
   }
@@ -123,17 +121,18 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
     <div className={`a0-vj${playing ? " playing" : ""}`} style={style}>
       <svg id={svgId} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name ? `${name}さんの` : ""}VICTORY JOURNEY（${items.length}件の経験）`} xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="a0-vj-bg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#dcebf2" />
-            <stop offset="0.5" stopColor="#fbeedb" />
-            <stop offset="1" stopColor="#f6e2c6" />
+          <linearGradient id={`${svgId}-shade`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#0d1b33" stopOpacity="0.55" />
+            <stop offset="0.35" stopColor="#0d1b33" stopOpacity="0.18" />
+            <stop offset="1" stopColor="#0d1b33" stopOpacity="0.5" />
           </linearGradient>
         </defs>
-        <rect width={W} height={H} fill="url(#a0-vj-bg)" />
-        <circle cx="1040" cy="120" r="70" fill="#fffaf0" opacity="0.9" />
+        <rect width={W} height={H} fill="#0d1b33" />
+        <image className="a0-vj-photo" href={`/app00/photo/${TEMPLATE_PHOTOS[template].name}@2.webp`} x="0" y="0" width={W} height={H} preserveAspectRatio="xMidYMid slice" data-testid="a0-vj-photo" />
+        <rect width={W} height={H} fill={`url(#${svgId}-shade)`} />
         <g className="a0-vj-camera">{body}</g>
-        <text x="40" y="48" fontSize="20" fill="#7a6436" fontFamily="serif" letterSpacing="4">VICTORY JOURNEY</text>
-        {name ? <text x="40" y="78" fontSize="16" fill="#55606c" fontFamily="serif">{name}</text> : null}
+        <text x="40" y="52" fontSize="22" fill="#e9dcb9" fontFamily="serif" letterSpacing="5">VICTORY JOURNEY</text>
+        {name ? <text x="40" y="84" fontSize="17" fill="#ffffff" fontFamily="serif">{name}</text> : null}
       </svg>
     </div>
   );
@@ -143,7 +142,18 @@ export function JourneyArt({ template, items, name, playing, svgId = "a0-vj-svg"
 export async function downloadPng(svgId: string, filename: string) {
   const svg = document.getElementById(svgId) as SVGSVGElement | null;
   if (!svg) return;
-  const xml = new XMLSerializer().serializeToString(svg);
+  // 背景写真は同じサイトの静的ファイル。PNG 化のため data URL に埋め込む（外部送信なし）
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  for (const im of Array.from(clone.querySelectorAll("image"))) {
+    const href = im.getAttribute("href");
+    if (!href || href.startsWith("data:")) continue;
+    try {
+      const blob = await (await fetch(href)).blob();
+      const data = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error("read")); r.readAsDataURL(blob); });
+      im.setAttribute("href", data);
+    } catch { im.remove(); }
+  }
+  const xml = new XMLSerializer().serializeToString(clone);
   const vb = svg.viewBox.baseVal;
   const img = new Image();
   const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));

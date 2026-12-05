@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { A0, QUESTS, SECTIONS } from "@/features/app00/content";
 import { loadProfile, loadQuests, progressOf, questState, STATE_LABEL, type QuestState } from "@/features/app00/data";
 import { Landscape } from "@/features/app00/landscape";
+import { A0Pic } from "@/features/app00/cine";
+import { CHAPTER_PHOTOS, QUEST_PHOTOS } from "@/features/app00/photos";
 import { IconCheck, IconLock } from "@/features/app00/icons";
 import { ScrollTo } from "@/features/app00/scroll-to";
 
@@ -27,7 +29,6 @@ export default async function JourneyMap({ searchParams }: { searchParams: Promi
   return (
     <>
       <Landscape scene={p.scene} />
-      <div className="a0-veil" />
       <main className="a0-main">
         <div className="a0-row" style={{ justifyContent: "space-between" }}>
           <div>
@@ -45,13 +46,14 @@ export default async function JourneyMap({ searchParams }: { searchParams: Promi
           <div className="a0-panel" style={{ marginTop: 12 }}>
             {SECTIONS.map((s) => (
               <section key={s.id} style={{ marginBottom: 18 }}>
-                <p className="a0-eyebrow">{s.no} ｜ {s.en} <span className="a0-muted" style={{ letterSpacing: 0 }}>{s.ja}</span></p>
+                <ChapterBanner id={s.id} en={s.en} ja={s.ja} />
                 <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                   {s.quests.map((n) => {
                     const q = QUESTS[n - 1];
                     const st = questState(quests, n);
                     return (
                       <li key={n} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: "1px dashed #e4d7b9" }}>
+                        <A0Pic photo={QUEST_PHOTOS[n]} sizes="72px" className="a0-lthumb" />
                         <span className="a0-en" style={{ width: 34, color: "var(--a0-gold-ink)" }}>{String(n).padStart(2, "0")}</span>
                         <span style={{ flex: 1, minWidth: 0 }}>{st === "locked" ? <>{q.en}</> : <Link className="a0-link" href={`${A0}/quest/${n}`}>{q.en}</Link>}<br /><span className="a0-small a0-muted">{q.ja}</span></span>
                         <span className="a0-chip">{MARK[st]} {STATE_LABEL[st]}</span>
@@ -68,7 +70,7 @@ export default async function JourneyMap({ searchParams }: { searchParams: Promi
             <div className="a0-mlit" style={{ height: `${litPct}%` }} />
             {SECTIONS.map((s) => (
               <div key={s.id}>
-                <div className="a0-msec"><span><b>{s.en}</b><small className="a0-muted">{s.ja}</small></span></div>
+                <div className="a0-msec photo"><ChapterBanner id={s.id} en={s.en} ja={s.ja} /></div>
                 {s.quests.map((n) => {
                   const q = QUESTS[n - 1];
                   const st = questState(quests, n);
@@ -76,6 +78,7 @@ export default async function JourneyMap({ searchParams }: { searchParams: Promi
                   const cls = `a0-mrow ${side} ${st === "completed" ? "completed" : n === current ? "current" : st === "locked" ? "locked" : ""}${just && n === just + 1 ? " just" : ""}`;
                   const inner = (
                     <>
+                      <A0Pic photo={QUEST_PHOTOS[n]} sizes="(min-width: 700px) 240px, 40vw" className="a0-mthumb" />
                       <b>{q.en}</b>
                       <small>{q.ja}</small>
                       <span className="a0-mstate">{st === "completed" ? <span style={{ width: 14, display: "inline-block" }}><IconCheck /></span> : st === "locked" ? <span style={{ width: 14, display: "inline-block" }}><IconLock /></span> : MARK[st]} {STATE_LABEL[st]}</span>
@@ -96,5 +99,17 @@ export default async function JourneyMap({ searchParams }: { searchParams: Promi
         )}
       </main>
     </>
+  );
+}
+
+/** CHAPTER の写真バナー（章ごとに異なる世界観） */
+function ChapterBanner({ id, en, ja }: { id: keyof typeof CHAPTER_PHOTOS; en: string; ja: string }) {
+  const c = CHAPTER_PHOTOS[id];
+  return (
+    <div className="a0-chap" data-testid={`a0-chap-${id}`}>
+      <A0Pic photo={c} sizes="(min-width: 1000px) 560px, 92vw" />
+      <span className="shade" aria-hidden="true" />
+      <span className="tx"><span className="lb">{c.label}</span><b>{en}</b><small>{ja}｜{c.world}</small></span>
+    </div>
   );
 }

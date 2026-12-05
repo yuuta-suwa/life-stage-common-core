@@ -29,7 +29,6 @@ export default async function NextPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Landscape scene="summit" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <p className="a0-eyebrow">NEXT JOURNEY</p>
         <h1 className="a0-title">次の旅へ ― APP01 THE FINAL DISCOVERY</h1>

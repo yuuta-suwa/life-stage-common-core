@@ -30,7 +30,6 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <Landscape scene="summit" />
-      <div className="a0-veil" />
       <main className="a0-main narrow">
         <p className="a0-eyebrow">FINAL DISCOVERY</p>
         <h1 className="a0-title">3つの言葉を、一つに。</h1>

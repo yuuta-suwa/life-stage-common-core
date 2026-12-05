@@ -24,7 +24,6 @@ export default async function VictoryPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <Landscape scene="roots" />
-      <div className="a0-veil" />
       <main className="a0-main">
         <p className="a0-eyebrow">QUEST 05 ｜ VICTORY JOURNEY</p>
         <h1 className="a0-title">あなたは、ここまで歩いてきた。</h1>
