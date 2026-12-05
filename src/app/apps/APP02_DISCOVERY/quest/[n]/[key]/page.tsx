@@ -1,0 +1,264 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requirePage } from "@/lib/access";
+import { createClient } from "@/lib/supabase/server";
+import { Flash } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
+import { CopyButton } from "@/components/copy-button";
+import { loadBooks, loadConditions, loadOutline, loadProfile, loadProgress, loadScreen } from "@/features/discovery/data";
+import { BASE, QUESTS, awaitingCompletion } from "@/features/discovery/progress";
+import {
+  SCREEN_KEY, conditionLabels, focusCandidates, mapRows, motivationRows, screenTally, screensOfQuest,
+  type Answers, type Field, type Outline, type Screen,
+} from "@/features/discovery/content";
+import { Lessons, LessonView } from "@/features/discovery/lesson";
+import { AnswerField, CellsField } from "@/features/discovery/fields";
+import { AbilityMap, MotivationChart, ProfileView } from "@/features/discovery/views";
+import { relationPrompt } from "@/features/discovery/profile";
+import { completeDiscovery, saveAnswer } from "../../../actions";
+
+export const metadata = { title: "APP02 DISCOVERY｜QUEST" };
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * クエストの各画面（D02〜D23）：教材本文（非公開 DB から）→ 設問（自動保存）→ 前後の画面。
+ * 未解放のクエストの教材は取得できない（サーバーが拒否）。閲覧だけでは完了にならない。
+ */
+export default async function DiscoveryScreen({ params, searchParams }: { params: Promise<{ n: string; key: string }>; searchParams: Promise<{ error?: string }> }) {
+  const { n, key } = await params;
+  await requirePage({ kind: "app", code: "APP02_DISCOVERY" }, `${BASE}/quest/${n}/${key}`);
+  if (!/^(10|[1-9])$/.test(n) || !SCREEN_KEY.test(key)) notFound();
+  const sp = await searchParams;
+  const no = Number(n);
+  const q = QUESTS[no - 1];
+  const supabase = await createClient();
+  const [loaded, outline] = await Promise.all([loadScreen(supabase, key), loadOutline(supabase)]);
+
+  const back = <p className="dsc-links"><Link className="ls-btn ghost" href={`${BASE}/quest/${no}`}>QUEST {pad(no)} の一覧へ</Link><Link className="ls-btn ghost" href={BASE}>HOME</Link></p>;
+  if ("code" in loaded || !outline) {
+    const locked = "code" in loaded && loaded.code === "DISCOVERY_PREVIOUS_QUEST_INCOMPLETE";
+    // 教材そのものが読めない（有効な版がない等）ときは 404 にせず「読み込めませんでした」を出す
+    if (outline && "code" in loaded && loaded.code === "NOT_FOUND") notFound();
+    return (
+      <>
+        <header className="dsc-title"><p className="en">QUEST {pad(no)}｜{q.en}</p><h1>{q.ja}</h1></header>
+        <div className="dsc-panel" role="alert" data-testid={locked ? "dsc-quest" : "dsc-content-error"} data-locked={locked ? "1" : undefined}>
+          {locked ? (
+            <p>前のクエストを完了すると開きます。<span className="en">Complete the previous quest first.</span></p>
+          ) : (
+            <p>教材を読み込めませんでした。時間をおいて再読み込みしてください。回答と進捗は失われていません。<span className="en">Could not load the content. Your answers are safe.</span></p>
+          )}
+        </div>
+        {back}
+      </>
+    );
+  }
+  const { screen, answers } = loaded;
+  if (screen.quest !== no) notFound();
+
+  const list = screensOfQuest(outline, no);
+  const idx = list.findIndex((s) => s.key === key);
+  const prev = idx > 0 ? list[idx - 1] : null;
+  const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
+  const tally = screenTally(screen, answers);
+  const ability = screen.ability ? outline.abilities.find((a) => a.no === screen.ability) : null;
+
+  return (
+    <>
+      <header className="dsc-title">
+        <p className="en">QUEST {pad(no)}｜{q.en}　{idx + 1}/{list.length}</p>
+        <h1>{screen.en}<span>｜{screen.ja}</span></h1>
+        {ability ? <p className="dsc-ability-lead">{ability.lead.join(" ")}<small>{ability.kana}｜正式能力名称：{ability.formal}</small></p> : null}
+      </header>
+      <Flash error={sp.error} />
+      <div data-testid="dsc-screen" data-key={screen.key} data-required={tally.required} data-done={tally.done}>
+        <Lessons lessons={screen.lessons} />
+        <Special screen={screen} answers={answers} outline={outline} />
+        <Fields screen={screen} answers={answers} outline={outline} />
+      </div>
+      <nav className="dsc-pager" aria-label="画面の移動">
+        {prev ? <Link className="ls-btn ghost" href={`${BASE}/quest/${no}/${prev.key}`} data-testid="dsc-prev">← {prev.en}</Link> : <span />}
+        {next ? (
+          <Link className="ls-btn gold" href={`${BASE}/quest/${no}/${next.key}`} data-testid="dsc-next">次へ：{next.en} →</Link>
+        ) : (
+          <Link className="ls-btn gold" href={`${BASE}/quest/${no}`} data-testid="dsc-to-complete">クエストの完了へ →</Link>
+        )}
+      </nav>
+      {back}
+    </>
+  );
+}
+
+/** 設問の表示（per_ability は能力ごと、roadmap は 70 マスを確認の直前に挟む、relation は外部 AI の依頼文を AI 欄の直前に） */
+async function Fields({ screen, answers, outline }: { screen: Screen; answers: Answers; outline: Outline }) {
+  const field = (f: Field) => <AnswerField key={f.key} field={f} initial={answers[f.key]} save={saveAnswer} />;
+  if (screen.special === "per_ability") {
+    return (
+      <>
+        {(screen.abilities ?? []).map((b) => {
+          const a = outline.abilities.find((x) => x.no === b.ability);
+          return (
+            <section key={b.ability} className="dsc-panel dsc-ability" data-ability={b.ability} aria-labelledby={`ab-${b.ability}`}>
+              <h2 id={`ab-${b.ability}`} className="dsc-h">{pad(b.ability)} {a?.code}<span>｜{a?.ja}</span></h2>
+              {b.criteria ? <details className="dsc-fold" open><summary>{b.criteria.title}</summary><LessonView lesson={b.criteria} level={3} /></details> : null}
+              {b.fields.map(field)}
+            </section>
+          );
+        })}
+      </>
+    );
+  }
+  if (screen.fields.length === 0) return null;
+  const supabase = screen.special === "relation" ? await createClient() : null;
+  const profile = supabase ? await loadProfile(supabase) : null;
+  const startYear = typeof answers["q7.start_year"]?.value === "number" ? (answers["q7.start_year"].value as number) : null;
+  return (
+    <section className="dsc-panel" aria-labelledby="dsc-fields-h" data-testid="dsc-fields">
+      <h2 id="dsc-fields-h" className="dsc-h">YOUR ANSWERS<span>｜あなたの回答（自動保存）</span></h2>
+      {screen.fields.map((f) => {
+        if (screen.special === "relation" && f.key === "q4.ai_text") {
+          return (
+            <div key={f.key}>
+              <details className="dsc-fold dsc-ai">
+                <summary>外部 AI で整理する（任意・費用はかかりません）</summary>
+                <p className="dsc-note">
+                  この依頼文をコピーして、普段お使いの AI に貼り付けてください。結果は参考です。あなた自身の想いと一致する部分だけを下の欄に貼り付け、
+                  次の質問で「一致している／一部修正したい／異なる／まだ分からない」を選んでください。AI の結果に同意しなくても完了できます。
+                </p>
+                <pre className="dsc-prompt">{relationPrompt(profile, outline.abilities)}</pre>
+                <CopyButton text={relationPrompt(profile, outline.abilities)} label="依頼文をコピー" className="ls-btn ghost" />
+              </details>
+              {field(f)}
+            </div>
+          );
+        }
+        if (screen.special === "roadmap" && f.key === "q7.confirm") {
+          return (
+            <div key={f.key}>
+              <h3 className="dsc-h">10 YEARS × 7 POWERS<span>｜70マス（任意）</span></h3>
+              <CellsField
+                initial={answers["q7.cells"]}
+                save={saveAnswer}
+                rows={outline.abilities.map((a) => ({ no: a.no, ja: a.ja, code: a.code }))}
+                years={10}
+                startYear={startYear}
+                focus={focusCandidates(outline.abilities, answers)}
+              />
+              {field(f)}
+            </div>
+          );
+        }
+        return field(f);
+      })}
+    </section>
+  );
+}
+
+/** 画面固有の表示（APP00/APP01 の引き継ぎ・診断結果・能力マップ・BOOK・修了条件） */
+async function Special({ screen, answers, outline }: { screen: Screen; answers: Answers; outline: Outline }) {
+  switch (screen.special) {
+    case "profile":
+    case "relation": {
+      const profile = await loadProfile(await createClient());
+      return (
+        <section className="dsc-panel" aria-labelledby="dsc-prof-h">
+          <h2 id="dsc-prof-h" className="dsc-h">YOUR RECORDS<span>｜APP00・APP01 から引き継いだ本人の回答</span></h2>
+          <p className="dsc-note">本人が確定した回答を原文のまま表示しています（AI の分析や解釈は加えていません）。</p>
+          <ProfileView profile={profile} compact={screen.special === "relation"} />
+        </section>
+      );
+    }
+    case "motivation_chart":
+      return (
+        <section className="dsc-panel" aria-labelledby="dsc-mc-h">
+          <h2 id="dsc-mc-h" className="dsc-h">MY MOTIVATION<span>｜必要性と習得意欲</span></h2>
+          <MotivationChart rows={motivationRows(outline.abilities, answers)} />
+        </section>
+      );
+    case "ability_map":
+      return (
+        <section className="dsc-panel" aria-labelledby="dsc-am-h">
+          <h2 id="dsc-am-h" className="dsc-h">MY ABILITY MAP<span>｜現在の自分と理想の自分</span></h2>
+          <AbilityMap rows={mapRows(outline.abilities, answers)} />
+        </section>
+      );
+    case "roadmap": {
+      const focus = focusCandidates(outline.abilities, answers);
+      return (
+        <section className="dsc-panel" aria-labelledby="dsc-fc-h" data-testid="dsc-focus">
+          <h2 id="dsc-fc-h" className="dsc-h">FOCUS CANDIDATES<span>｜重点を置く能力の候補</span></h2>
+          {focus.length ? (
+            <p>欲求診断で必要性・習得意欲がともに 4 以上だった能力：<b>{focus.map((x) => outline.abilities.find((a) => a.no === x)?.ja).join("、")}</b>。あくまで候補です。どの能力にどれだけ書くかは自由に決めてください。</p>
+          ) : (
+            <p>必要性・習得意欲がともに 4 以上の能力はありません。どの能力から書くかは自由に決めてください（すべてのマスを埋める必要はありません）。</p>
+          )}
+        </section>
+      );
+    }
+    case "book":
+      return <BookPanel />;
+    case "final":
+      return <FinalPanel screen={screen} />;
+    default:
+      return null;
+  }
+}
+
+async function BookPanel() {
+  const books = await loadBooks(await createClient());
+  const latest = books?.[0] ?? null;
+  const confirmed = books?.find((b) => b.confirmed_at) ?? null;
+  return (
+    <section className="dsc-panel dsc-current" aria-labelledby="dsc-bk-h" data-testid="dsc-book-panel">
+      <h2 id="dsc-bk-h" className="dsc-h">YOUR BOOK<span>｜あなたのブック</span></h2>
+      {books === null ? (
+        <p role="alert">ブックの記録を読み込めませんでした。時間をおいて再読み込みしてください。</p>
+      ) : confirmed ? (
+        <p>第 {confirmed.version_no} 版を確認・保存済みです。ブックはいつでも見直し・再生成できます（新しい版として保存され、以前の版も残ります）。</p>
+      ) : latest ? (
+        <p>第 {latest.version_no} 版を生成済みです。内容を確かめて「この内容で保存する」を押すと、このクエストを完了できます。</p>
+      ) : (
+        <p>これまでの回答から、あなたのブックを生成します。生成・確認・保存までがこのクエストの完了条件です。</p>
+      )}
+      <Link className="ls-btn gold" href={`${BASE}/book`} data-testid="dsc-open-book">PERSONAL DISCOVERY BOOK を開く</Link>
+    </section>
+  );
+}
+
+async function FinalPanel({ screen }: { screen: Screen }) {
+  const supabase = await createClient();
+  const [conds, { progress }] = await Promise.all([loadConditions(supabase), loadProgress(supabase)]);
+  const labels = conditionLabels(screen);
+  const waiting = progress ? awaitingCompletion(progress) : false;
+  const done = !!progress?.completed_at;
+  const allOk = !!conds && conds.length === 13 && conds.every((c) => c.satisfied);
+  return (
+    <section className="dsc-panel" aria-labelledby="dsc-fin-h" data-testid="dsc-final">
+      <h2 id="dsc-fin-h" className="dsc-h">COMPLETION CHECK<span>｜修了条件（13 項目）</span></h2>
+      {!conds ? (
+        <p role="alert">修了条件を読み込めませんでした。時間をおいて再読み込みしてください。</p>
+      ) : (
+        <ul className="dsc-conds" data-testid="dsc-conds">
+          {conds.map((c) => (
+            <li key={c.code} data-ok={c.satisfied ? "1" : "0"} data-code={c.code}>
+              <span className="mk" aria-hidden="true">{c.satisfied ? "✓" : "—"}</span>
+              <span className="nm">{labels[c.code] ?? c.code}</span>
+              {c.satisfied ? <span className="st">確認済み</span> : <Link href={`${BASE}/quest/${c.quest_no}`}>QUEST {pad(c.quest_no)} へ</Link>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {done ? (
+        <p data-testid="dsc-final-done">修了済みです。<Link href={BASE}>HOME</Link> で 100% COMPLETE の世界を見られます。</p>
+      ) : waiting && allOk ? (
+        <form action={completeDiscovery} data-testid="dsc-complete">
+          <p>すべての条件を満たしています。あなた自身の操作で修了を確定してください。確定すると 100% COMPLETE になります。</p>
+          <SubmitButton className="ls-btn gold">修了を確定する</SubmitButton>
+        </form>
+      ) : (
+        <p className="dsc-note">10 のクエストの完了と 13 の条件がそろうと、ここで修了を確定できます。</p>
+      )}
+    </section>
+  );
+}

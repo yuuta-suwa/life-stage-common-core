@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { expectFail, invitedUser, rpc, selectAs, sql, superAdmin } from "./helpers";
+import { answersFor, testPack } from "../fixtures/discovery-test-pack";
 
 type U = { id: string; email: string };
 type P = { completed_count: number; progress_percent: number; completed_at: string | null; completion_seen: boolean; last_seen_count: number; completed_quests: { quest_no: number }[] };
@@ -97,6 +98,13 @@ describe("DISCOVERY：進捗の算出", () => {
     await clear(u.id, 10);
     const p10 = await progress(u.id);
     expect(p10).toMatchObject({ progress_percent: 100, completed_at: null }); // 正式修了前は COMPLETE ではない
+    // 13 修了条件（D-100）：直接記録しただけでは修了できない。必須回答と成果物の確認をそろえる
+    await expectFail(rpc(u.id, "discovery_complete"), "DISCOVERY_NOT_READY");
+    await sql("select private.discovery_import_content($1::jsonb, true, null)", [JSON.stringify(testPack())]);
+    for (let q = 1; q <= 9; q++)
+      for (const [k, v, h] of answersFor(q)) await rpc(u.id, "discovery_save_answer", [k, JSON.stringify(v), h, null]);
+    const g = await rpc<{ version_no: number }>(u.id, "discovery_book_generate");
+    await rpc(u.id, "discovery_book_confirm", [g.version_no]);
     const done = await rpc<P>(u.id, "discovery_complete");
     expect(done.completed_at).not.toBeNull();
     const again = await rpc<P>(u.id, "discovery_complete");

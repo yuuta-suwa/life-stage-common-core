@@ -1,7 +1,7 @@
 /**
  * APP02 DISCOVERY｜QUEST PROGRESS SYSTEM Ver.1.0 E2E：Q01〜Q23（Q24 実機は対象外）。
- * テスト用の利用者だけを使う（本番の利用者データは使わない）。工程の完了は内部関数で記録する
- * （各クエストの正式な完了判定は教材の投入後に接続するため。画面操作で進捗を増やす経路は存在しない）。
+ * テスト用の利用者だけを使う（本番の利用者データは使わない）。進捗の表示・演出・画像配信を集中して試すため、
+ * 工程の完了は内部関数で記録する（画面操作でのクエスト完了は discovery-quests.e2e.mjs で検証）。
  * 実行：E2E_LOCAL_SECRET_KEY=... node tests/e2e/discovery-progress.e2e.mjs（ローカル Supabase と next start -p 3100 が必要）
  */
 import fs from "node:fs";
@@ -38,6 +38,18 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
   } catch (e) { await db.query("rollback"); throw e; }
 }
 const clear = async (uid, q) => (await sql("select private.discovery_record_quest_clear($1, $2::smallint, 'e2e') as r", [uid, q]))[0].r;
+/** 13 修了条件を満たす回答と確認済み BOOK を記録（進捗の表示を試すための準備。画面での回答は別の E2E で検証） */
+async function satisfyAll(uid) {
+  const reqs = await sql(`select r.key, i.kind, i.vals from public.discovery_content_reqs r
+    join public.discovery_content_versions v on v.id = r.version_id and v.status = 'active'
+    left join public.discovery_content_items i on i.version_id = r.version_id and i.key = r.key`);
+  for (const r of reqs) {
+    if (r.key === "book") continue;
+    const v = r.kind === "ack" ? true : r.kind === "choice" ? r.vals[0] : r.kind === "scale5" ? "3" : r.kind === "year" ? 2027 : "e2e";
+    await sql("insert into public.discovery_answers(user_id,item_key,value,status) values($1,$2,$3,'answered') on conflict do nothing", [uid, r.key, JSON.stringify(v)]);
+  }
+  await sql("insert into public.discovery_books(user_id,version_no,content_version,snapshot,confirmed_at) values($1,1,'e2e','{}',now()) on conflict do nothing", [uid]);
+}
 const dbCount = async (uid) => (await sql("select count(*)::int n from public.discovery_quest_clears where user_id=$1", [uid]))[0].n;
 /** 他アプリのデータの指紋（DISCOVERY の操作で変わらないこと） */
 const others = async () => {
@@ -83,20 +95,16 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     before = await others();
   });
 
-  await step("Q01 画像素材：0〜100% の 11 枚（＋縮小版）が揃い、4:3（1448×1086）", async () => {
-    const dir = "assets/app02/discovery/progress";
+  await step("Q01 画像素材：0〜100% の 11 枚（＋縮小版）が非公開ストレージにあり、リポジトリには置かない", async () => {
+    expect(!fs.existsSync("assets/app02/discovery/progress"), "リポジトリに画像が残っている");
+    const objs = await sql("select name from storage.objects where bucket_id='discovery-private' order by 1");
+    const names = new Set(objs.map((o) => o.name));
     for (let lv = 0; lv <= 10; lv++) {
-      const n = `discovery_progress_${String(lv * 10).padStart(3, "0")}`;
-      for (const f of [`${n}.webp`, `${n}-960.webp`, `master/${n}.webp`]) expect(fs.existsSync(path.join(dir, f)), `${f} がない`);
-      const b = fs.readFileSync(path.join(dir, `${n}.webp`));
-      // VP8X/VP8 ヘッダーから寸法を読む（RIFF WebP）
-      const kind = b.toString("ascii", 12, 16);
-      let w, h;
-      if (kind === "VP8X") { w = 1 + b.readUIntLE(24, 3); h = 1 + b.readUIntLE(27, 3); }
-      else if (kind === "VP8 ") { w = b.readUInt16LE(26) & 0x3fff; h = b.readUInt16LE(28) & 0x3fff; }
-      else { const v = b.readUInt32LE(21); w = (v & 0x3fff) + 1; h = ((v >> 14) & 0x3fff) + 1; }
-      expect(w === 1448 && h === 1086, `${n}: ${w}x${h}`);
+      const n = `progress/discovery_progress_${String(lv * 10).padStart(3, "0")}`;
+      for (const f of [`${n}.webp`, `${n}-960.webp`]) expect(names.has(f), `${f} がない`);
     }
+    const [{ pub }] = await sql("select public as pub from storage.buckets where id='discovery-private'");
+    expect(pub === false, "バケットが公開");
   });
 
   await step("Q19・Q20 認可制・完全非表示：未付与の利用者には HOME に名称も入口もなく、URL 直打ち 403・画像 404", async () => {
@@ -214,11 +222,17 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     const status = await p.getByTestId("dsc-percent").innerText();
     expect(!status.includes("COMPLETE") && status.includes("修了の確認待ち"), `状態表示 ${status}`);
     expect(await p.getByTestId("dsc-complete-fx").count() === 0, "修了前に 100% 演出");
-    expect(await p.getByTestId("dsc-complete").count() === 1, "修了ボタン");
+    expect(await p.getByTestId("dsc-to-final").count() === 1, "修了の確認への案内");
     await shot(p, "q09-awaiting-completion");
+    // 13 条件が未成立なら修了できない（サーバー判定）
+    await p.goto(`${HOME}/quest/10/D23`);
+    expect(await p.getByTestId("dsc-complete").count() === 0, "条件未成立で修了ボタン");
+    expect((await rpcAs(ids[U], "discovery_complete").then(() => "ok", (e) => e.message)).includes("DISCOVERY_NOT_READY"), "条件未成立で修了できた");
   });
 
   await step("Q10・Q22 修了演出：本人の修了操作 → 100% COMPLETE 特別演出（約 8 秒・各場面）→ 修了記念カード", async () => {
+    await satisfyAll(ids[U]);
+    await p.goto(`${HOME}/quest/10/D23`);
     await p.getByTestId("dsc-complete").locator("button").click();
     await p.getByTestId("dsc-complete-fx").waitFor({ timeout: 15000 });
     const t0 = Date.now();

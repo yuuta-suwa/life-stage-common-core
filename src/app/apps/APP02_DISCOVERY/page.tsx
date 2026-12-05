@@ -2,12 +2,11 @@ import Link from "next/link";
 import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { Flash } from "@/components/ui";
-import { SubmitButton } from "@/components/submit-button";
 import { loadProgress } from "@/features/discovery/data";
 import { BASE, QUESTS, awaitingCompletion, displayLevel, fxPlan, nextQuest, percentOf, questHref } from "@/features/discovery/progress";
 import { ProgressVisual } from "@/features/discovery/visual";
 import { DiscoveryFx } from "@/features/discovery/fx";
-import { completeDiscovery, markCompletionSeen, markProgressSeen } from "./actions";
+import { markCompletionSeen, markProgressSeen } from "./actions";
 
 export const metadata = { title: "APP02 DISCOVERY｜HOME" };
 
@@ -69,10 +68,8 @@ export default async function DiscoveryHome({ searchParams }: { searchParams: Pr
         ) : waiting ? (
           <>
             <h2 id="dsc-current-h" className="dsc-h">FINAL CHECK<span>｜修了の確認</span></h2>
-            <p>10 のクエストをすべて完了しました。内容を確かめ、あなた自身の操作で修了を確定してください。確定すると 100% COMPLETE になります。</p>
-            <form action={completeDiscovery} data-testid="dsc-complete">
-              <SubmitButton className="ls-btn gold">修了を確定する</SubmitButton>
-            </form>
+            <p>10 のクエストをすべて完了しました。13 の修了条件を確かめ、あなた自身の操作で修了を確定してください。確定すると 100% COMPLETE になります。</p>
+            <Link className="ls-btn gold" href={`${BASE}/quest/10/D23`} data-testid="dsc-to-final">修了の確認へ</Link>
           </>
         ) : next ? (
           <>
@@ -105,7 +102,7 @@ export default async function DiscoveryHome({ searchParams }: { searchParams: Pr
 
       <nav className="dsc-links" aria-label="BOOK・履歴">
         <Link className="ls-btn ghost" href={`${BASE}/journey`} data-testid="dsc-journey-link">MY DISCOVERY JOURNEY｜到達の記録</Link>
-        <Link className="ls-btn ghost" href={questHref(10)} aria-disabled={!completed}>PERSONAL DISCOVERY BOOK</Link>
+        <Link className="ls-btn ghost" href={`${BASE}/book`} aria-disabled={progress.completed_count < 9} data-testid="dsc-book-link">PERSONAL DISCOVERY BOOK</Link>
       </nav>
 
       <DiscoveryFx plan={plan} completedAt={progress.completed_at} markProgressSeen={markProgressSeen} markCompletionSeen={markCompletionSeen} />
