@@ -12,6 +12,15 @@ export async function loadStageRows(supabase: SupabaseClient): Promise<StageRow[
   return (data ?? []) as StageRow[];
 }
 
+/** 進捗表示用（大聖堂）。読み込み失敗を 0% と区別するため error を返す（既存の loadStageRows の挙動は変えない） */
+export async function loadStageRowsChecked(supabase: SupabaseClient): Promise<{ rows: StageRow[]; error: boolean }> {
+  const { data, error } = await supabase
+    .from("app01_stage_answers")
+    .select("stage_no, answers, status, version, needs_recheck, first_confirmed_at, updated_at, confirmed_at")
+    .order("stage_no");
+  return { rows: (data ?? []) as StageRow[], error: Boolean(error) };
+}
+
 /** LEVEL ごとの最新の確定版（確定履歴の最新）。総復習・ブループリント・共有は確定版を使う */
 export async function loadLatestConfirmed(supabase: SupabaseClient): Promise<Record<number, { answers: Answers; version: number; id: string; confirmed_at: string }>> {
   const { data } = await supabase

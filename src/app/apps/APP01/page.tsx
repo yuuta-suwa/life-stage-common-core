@@ -6,10 +6,11 @@ import { SubmitButton } from "@/components/submit-button";
 import { STAGES } from "@/features/app01/stages";
 import { COPY } from "@/features/app01/copy";
 import { isBlueprintStale, lines, resumeStage, stageStates, str, xp } from "@/features/app01/logic";
-import { answersByStage, hasApp01Consent, loadBlueprintState, loadLatestConfirmed, loadStageRows } from "@/features/app01/data";
+import { answersByStage, hasApp01Consent, loadBlueprintState, loadLatestConfirmed, loadStageRowsChecked } from "@/features/app01/data";
+import { cathedralProgress } from "@/features/app01/cathedral";
+import { CathedralProgress } from "@/features/app01/cathedral-view";
 import { LEVEL_SHORT } from "@/features/app01/journey-map";
-import { Pic, PhotoJourney } from "@/features/app01/v3";
-import { HOME_PHOTO } from "@/features/app01/photos";
+import { PhotoJourney } from "@/features/app01/v3";
 import { BOOK_ITEMS } from "@/features/app01/book-items";
 import { startQuest } from "./actions";
 import { signedVisionUrls } from "@/features/app01/data";
@@ -48,7 +49,17 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [rows, bp, latest] = await Promise.all([loadStageRows(supabase), loadBlueprintState(supabase), loadLatestConfirmed(supabase)]);
+  const [{ rows, error: rowsError }, bp, latest] = await Promise.all([loadStageRowsChecked(supabase), loadBlueprintState(supabase), loadLatestConfirmed(supabase)]);
+  // 進捗を読み込めなかったときは 0% と表示しない（記録が消えたように見せない・何も保存しない）
+  if (rowsError) {
+    return (
+      <div data-testid="a1-home-hero">
+        <CathedralProgress count={0} xp={0} error />
+        <p style={{ marginTop: 12 }}><Link className="ls-btn ghost" href="/apps/APP01">再読み込み</Link></p>
+      </div>
+    );
+  }
+  const cathedral = cathedralProgress(rows);
   const states = stageStates(rows);
   const score = xp(rows);
   const resume = resumeStage(states);
@@ -57,7 +68,7 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
   const done = Object.values(states).filter((x) => x === "confirmed").length;
   if (isCompleted(rows)) {
     return <CompletedHome userId={access.user_id!} hasApp02={access.apps.some((a) => a.code === "APP02" && a.granted)}
-      xpValue={score.xp} recheck={Object.values(states).filter((x) => x === "recheck").length} stale={stale}
+      xpValue={score.xp} cathedralCount={cathedral.count} recheck={Object.values(states).filter((x) => x === "recheck").length} stale={stale}
       confirmed={answersByStage(latest)} supabase={supabase} />;
   }
   const resumeStageDef = STAGES.find((x) => x.no === resume)!;
@@ -72,16 +83,9 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <section className="v3-home-hero" data-testid="a1-home-hero">
-        <Pic photo={HOME_PHOTO} sizes="(min-width: 1100px) 1100px, 100vw" className="bg" priority />
-        <div className="shade" aria-hidden="true" />
-        <div className="copy">
-          <p className="ey">APP01｜THE STORY OF MY FUTURE</p>
-          <h1>THE FINAL DISCOVERY</h1>
-          <p className="tag">YOUR LIFE. YOUR QUEST.</p>
-          <p className="sub">まだ見ぬ、自分の最高の人生へ。　{COPY.start}</p>
-        </div>
-      </section>
+      <div data-testid="a1-home-hero">
+        <CathedralProgress count={cathedral.count} xp={cathedral.xp} next={{ no: resume, title: resumeStageDef.title }} />
+      </div>
       <Flash error={sp.error} />
       {!access.display_name?.trim() ? (
         <div className="ls-notice">
@@ -90,22 +94,9 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
       ) : null}
       {stale ? <div className="ls-notice error">{COPY.blueprintStale}</div> : null}
 
-      <div className="a1-grid two">
-        <section className="ls-card" aria-labelledby="a1-now">
-          <p className="ls-eyebrow" id="a1-now">MY PROGRESS｜現在の進捗</p>
-          <div className="a1-stat" style={{ marginTop: 10 }}>
-            <div className="ls-ring" style={{ "--p": done * 10 } as React.CSSProperties} role="img" aria-label={`確定した LEVEL ${done} / 10`}>
-              <span>{done * 10}<small>%</small></span>
-            </div>
-            <div style={{ flex: 1 }}>
-              <h3>{done}/10 LEVEL 確定</h3>
-              <p className="ls-small ls-sub" style={{ margin: "0 0 6px" }}>XP {score.xp} / {score.max}　バッジ {score.badges.length} / 10</p>
-              <div className="a1-bar" aria-hidden="true"><i style={{ width: `${score.xp / 10}%` }} /></div>
-            </div>
-          </div>
-        </section>
+      <div className="a1-grid">
         <section className="ls-card" aria-labelledby="a1-next">
-          <p className="ls-eyebrow" id="a1-next">NEXT WORK｜次のワーク</p>
+          <p className="ls-eyebrow" id="a1-next">NEXT WORK｜次のワーク（{done}/10 LEVEL 確定・XP {score.xp} / {score.max}）</p>
           <h3 className="ls-serif" style={{ fontSize: 20, margin: "10px 0 2px" }}>LEVEL {String(resume).padStart(2, "0")}　{resumeStageDef.title}</h3>
           <p className="ls-small ls-sub" style={{ margin: "0 0 12px" }}>{resumeStageDef.intro}</p>
           <Link className="ls-btn primary" href={`/apps/APP01/level/${resume}`} data-testid="a1-resume">{started ? COPY.resumeCta : COPY.startCta} <span aria-hidden="true">→</span></Link>
@@ -148,7 +139,7 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
 
 /** 10ステージ修了後の HOME（Ver.2.0 §16）：人生設計の成果を中心に、ビジョンボード・成果物・ステージ管理・APP02 への導線 */
 async function CompletedHome(props: {
-  userId: string; hasApp02: boolean; xpValue: number; recheck: number; stale: boolean;
+  userId: string; hasApp02: boolean; xpValue: number; cathedralCount: number; recheck: number; stale: boolean;
   confirmed: Record<number, Record<string, unknown>>; supabase: Awaited<ReturnType<typeof createClient>>;
 }) {
   const { confirmed, supabase } = props;
@@ -161,6 +152,7 @@ async function CompletedHome(props: {
   const purpose = str(confirmed[4]?.q6);
   return (
     <>
+      <CathedralProgress count={props.cathedralCount} xp={props.xpValue} completed recheck={props.recheck} />
       <section className="v2-home-hero" data-testid="a1-home-completed">
         <p className="v2-eyebrow">APP01</p>
         <h1 className="v2-title">THE FINAL DISCOVERY</h1>
