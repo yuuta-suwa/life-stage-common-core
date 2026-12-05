@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   turbopack: { root: path.join(__dirname) },
   outputFileTracingRoot: path.join(__dirname),
   experimental: { authInterrupts: true },
+  // DISCOVERY の進捗ビジュアルは public/ に置かず、権限確認付きのルートからだけ配信する
+  outputFileTracingIncludes: { "/apps/APP02_DISCOVERY/world/[level]": ["./assets/app02/discovery/progress/*.webp"] },
   async headers() {
     return [
       {

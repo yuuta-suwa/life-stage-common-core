@@ -89,6 +89,8 @@ const MESSAGES: Record<string, { ja: string; en: string }> = {
   VICTORY_REQUIRED: { ja: "経験を1つ以上記録し、作品に掲載してください。", en: "Record at least one experience." },
   SCORE_INCOMPLETE: { ja: "15項目すべてに 1〜5 で答えてください。", en: "Answer all 15 items (1–5)." },
   HISTORY_IMMUTABLE: { ja: "確定した記録は変更できません。", en: "Confirmed records cannot be changed." },
+  DISCOVERY_NOT_READY: { ja: "10 のクエストをすべて完了すると、修了の確認ができます。", en: "Complete all 10 quests first." },
+  DISCOVERY_PREVIOUS_QUEST_INCOMPLETE: { ja: "前のクエストを完了すると開きます。", en: "Complete the previous quest first." },
   INVALID_REQUEST: { ja: "入力内容が正しくありません。", en: "Invalid input." },
   UNKNOWN: { ja: "処理できませんでした。時間をおいて再試行してください。", en: "Something went wrong." },
 };

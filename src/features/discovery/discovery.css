@@ -1,0 +1,93 @@
+/* APP02 DISCOVERY｜QUEST PROGRESS（この画面だけに DISCOVERY のトークンを適用：GAP-12 承認待ち） */
+.dsc {
+  --dsc-navy: #142330;
+  --dsc-deep: #101d29;
+  --dsc-gold: #b29a6c;
+  --dsc-ivory: #f5f1e8;
+  --dsc-line: rgba(178, 154, 108, 0.35);
+  min-height: 100dvh;
+  background: var(--dsc-ivory);
+  color: var(--dsc-navy);
+  overflow-x: hidden;
+}
+.dsc-main { max-width: 1000px; margin: 0 auto; padding: 16px 16px 64px; box-sizing: border-box; }
+.dsc-title { margin: 8px 0 14px; }
+.dsc-title .en { margin: 0; font: 600 12px/1.4 var(--ls-font-en, serif); letter-spacing: 0.18em; color: var(--dsc-gold); }
+.dsc-title h1 { margin: 4px 0 0; font: 700 clamp(22px, 3.2vw, 30px)/1.3 var(--ls-font-en, serif); letter-spacing: 0.06em; overflow-wrap: anywhere; }
+.dsc-title h1 span { font: 600 0.6em/1.4 var(--ls-font-serif, serif); letter-spacing: 0.02em; }
+
+/* 4:3 の枠。CTA が初期表示に収まるよう、縦の空きから幅を決める（引き伸ばし・切り取りなし） */
+.dsc-visual { margin: 0 auto; width: min(100%, calc((100dvh - 340px) * 4 / 3)); min-width: min(100%, 360px); aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--dsc-deep); box-shadow: 0 12px 36px rgba(16, 29, 41, 0.28); position: relative; }
+.dsc-visual img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.dsc-visual-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--dsc-ivory); background: radial-gradient(circle at 50% 70%, #2a4256, var(--dsc-deep)); text-align: center; padding: 16px; }
+.dsc-visual-fallback .pct { font: 700 clamp(40px, 9vw, 72px)/1 var(--ls-font-en, serif); color: var(--dsc-gold); }
+.dsc-visual-fallback .pct small { font-size: 0.5em; }
+.dsc-visual-fallback .cap { font: 600 13px/1 var(--ls-font-en, serif); letter-spacing: 0.2em; }
+.dsc-visual-fallback .note { font-size: 12px; opacity: 0.8; }
+.dsc-visual.small { width: 100%; min-width: 0; border-radius: 10px; box-shadow: none; }
+
+.dsc-status { text-align: center; margin: 10px 0 14px; font: 600 14px/1.4 var(--ls-font-en, serif); letter-spacing: 0.12em; }
+.dsc-status b { font-size: 20px; }
+.dsc-status .done, .dsc-status .wait { margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-size: 12px; }
+.dsc-status .done { background: var(--dsc-gold); color: #fff; }
+.dsc-status .wait { border: 1px solid var(--dsc-gold); color: #7a6640; }
+
+.dsc-panel { background: #fff; border: 1px solid var(--dsc-line); border-radius: 14px; padding: 18px; margin: 0 0 16px; box-sizing: border-box; }
+.dsc-panel .en { display: block; font-size: 12px; opacity: 0.7; }
+.dsc-h { margin: 0 0 10px; font: 700 16px/1.4 var(--ls-font-en, serif); letter-spacing: 0.1em; color: var(--dsc-navy); }
+.dsc-h span { font: 600 14px/1.4 var(--ls-font-serif, serif); letter-spacing: 0.02em; }
+.dsc-current { text-align: center; }
+.dsc-current-row { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+@media (min-width: 700px) {
+  .dsc-current { text-align: left; padding: 14px 22px; }
+  .dsc-current .dsc-h { margin-bottom: 4px; }
+  .dsc-current-row { flex-direction: row; justify-content: space-between; }
+  .dsc-current-row .dsc-qname { margin: 0; }
+}
+.dsc-qname { margin: 0 0 14px; font: 700 18px/1.5 var(--ls-font-en, serif); letter-spacing: 0.06em; overflow-wrap: anywhere; }
+.dsc-qname .no { display: block; font-size: 12px; color: var(--dsc-gold); letter-spacing: 0.2em; }
+.dsc-qname small { display: block; font: 500 14px/1.5 var(--ls-font-serif, serif); letter-spacing: 0; }
+
+.dsc-quests { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.dsc-quests li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--dsc-line); min-width: 0; }
+.dsc-quests .no { font: 700 14px/1 var(--ls-font-en, serif); color: var(--dsc-gold); }
+.dsc-quests .nm { font: 600 13px/1.35 var(--ls-font-en, serif); letter-spacing: 0.04em; min-width: 0; overflow-wrap: anywhere; }
+.dsc-quests .nm small { display: block; font: 500 12px/1.4 var(--ls-font-sans, sans-serif); letter-spacing: 0; opacity: 0.8; }
+.dsc-quests .st { font: 700 11px/1 var(--ls-font-en, serif); letter-spacing: 0.12em; }
+.dsc-quests li.done { background: #faf5ea; }
+.dsc-quests li.done .st { color: #7a6640; }
+.dsc-quests li.current { border-color: var(--dsc-gold); box-shadow: 0 0 0 2px rgba(178, 154, 108, 0.25); }
+.dsc-quests li.locked { opacity: 0.55; }
+
+.dsc-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0 0; }
+.dsc-links a[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+.dsc-replay { text-align: center; margin: 12px 0 0; }
+
+.dsc-journey { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
+.dsc-journey li { display: grid; grid-template-columns: minmax(0, 260px) 1fr; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--dsc-line); border-radius: 14px; padding: 12px; }
+.dsc-journey .pct { margin: 0; font: 700 20px/1.2 var(--ls-font-en, serif); color: var(--dsc-gold); }
+.dsc-journey .w { margin: 4px 0; font-weight: 600; }
+.dsc-journey .q, .dsc-journey .d { margin: 2px 0; font-size: 13px; opacity: 0.85; }
+@media (max-width: 600px) { .dsc-journey li { grid-template-columns: 1fr; } }
+
+/* 演出（2 枚の静止画のクロスフェード＋光。3D ではない） */
+.dsc-fx { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; box-sizing: border-box; background: rgba(16, 29, 41, 0.94); color: var(--dsc-ivory); overflow-y: auto; }
+.dsc-fx-stage { position: relative; width: min(100%, calc((100dvh - 260px) * 4 / 3), 860px); min-width: min(100%, 280px); aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--dsc-deep); flex-shrink: 0; }
+.dsc-fx-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.dsc-fx-stage .after { opacity: 0; transition: opacity 1.2s ease-in-out; }
+.dsc-fx-stage.revealed .after { opacity: 1; }
+.dsc-fx-stage .light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 60%, rgba(255, 240, 200, 0.75), transparent 60%); opacity: 0; }
+.dsc-fx-stage.revealed .light { animation: dsc-light 1.4s ease-out; }
+@keyframes dsc-light { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
+.dsc-fx-copy { text-align: center; min-height: 88px; max-width: 640px; }
+.dsc-fx-copy .ey { margin: 0; font: 600 12px/1.4 var(--ls-font-en, serif); letter-spacing: 0.2em; color: var(--dsc-gold); }
+.dsc-fx-copy .t { margin: 6px 0 0; font: 700 clamp(26px, 5vw, 40px)/1.2 var(--ls-font-en, serif); letter-spacing: 0.08em; animation: dsc-in 0.4s ease-out; }
+.dsc-fx-copy .t.sm { font: 700 clamp(17px, 3vw, 22px)/1.5 var(--ls-font-serif, serif); letter-spacing: 0.02em; }
+.dsc-fx-copy .m { margin: 6px 0 0; font-size: 14px; }
+@keyframes dsc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.dsc-fx-ctl { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.dsc-card { border: 1px solid var(--dsc-gold); border-radius: 12px; padding: 14px 22px; background: rgba(178, 154, 108, 0.12); }
+@media (prefers-reduced-motion: reduce) {
+  .dsc-fx-stage .after { transition: none; }
+  .dsc-fx-stage.revealed .light, .dsc-fx-copy .t { animation: none; }
+}

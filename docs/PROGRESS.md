@@ -1,5 +1,12 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-05 (19) APP02 DISCOVERY｜QUEST PROGRESS SYSTEM Ver.1.0（D-92〜D-99・検証環境のみ）
+- 新アプリ `APP02_DISCOVERY`（管理者認可制）を追加。未付与の利用者には HOME 一覧・名称・画像・URL のいずれでも存在を示さない（`apps.listing='granted_only'`）。既存 APP02 は変更なし。
+- 進捗＝完了クエスト数÷10×100（サーバーの完了記録が正本・二重加算なし・順序確認・監査ログ）。閲覧・保存失敗・経過時間・得点・画面側の値では増えない。正式修了は本人の操作（10 クエスト完了が条件・一度だけ）。
+- 発注者提供の 11 枚（0〜100%）を 4:3 の WebP に統一し、権限確認付きのルートから配信（到達済み＋次の 1 枚・100% は修了後のみ）。HOME（指示書の並び）・QUEST CLEAR 演出・100% COMPLETE 演出（8 秒・再生可・自動再生は一度だけ）・MY DISCOVERY JOURNEY。
+- 検証：lint・typecheck・単体＋DB 248・build、E2E discovery-progress 20/20（Q01〜Q23）、回帰（home 4・app-links 4・admins 6・app01-cathedral 12・app02 19・app00 16）。
+- 未実装・未検証：各クエスト画面と正式な完了判定の接続（教材未投入）、実機（Q24）、本番 DB への migration 適用・本番反映（責任者の承認待ち）。詳細は `docs/APP02_DISCOVERY_PROGRESS.md`。
+
 ## 2026-12-05 (18) APP00 ビジュアル Ver.2.1／APP01 STAGE 順路・MY LIFE BOOK のリアル調（D-80〜D-84）
 - APP00：絵本風の SVG 風景を全画面から撤去し、場面・QUEST ごとの実写写真（Pexels・WebP）に置き換え。15 QUEST・5 CHAPTER・VICTORY 4 テンプレートに独立したキービジュアル（使い回しなし）。HOME は映画のタイトルカード風のヒーロー＋5 CHAPTER の写真カード、MAP は章バナーと QUEST サムネイル、QUEST は HOOK のキービジュアル・STORY の扉写真・MISSION の 2 カラム（iPad 横・PC）と設問写真（Q01 6 領域・Q02 4 作品の象徴写真・Q07 5 欲求）。
 - 演出：QUEST CLEAR は QUEST 固有の写真と一文、CHAPTER CLEAR を追加、GRAND FINALE を約 7 秒に。演出 OFF・視差効果を減らす設定で停止。
