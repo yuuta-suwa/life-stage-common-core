@@ -12,7 +12,8 @@ import { StageForm } from "@/features/app01/stage-form";
 import { VIEW_COOKIE } from "@/features/app01/view-pref";
 import { SharePanel } from "@/features/app01/share-panel";
 import { SideQuest } from "@/features/app01/side-quest";
-import { ClearFx } from "@/features/app01/clear-fx";
+import { CathedralBuildFx } from "@/features/app01/cathedral-fx";
+import { cathedralProgress } from "@/features/app01/cathedral";
 import { STAGE_DEPENDENTS, STAGE_IMPACT, isCompleted } from "@/features/app01/v2";
 import { BudgetCards, CapabilityCards, DesireBoard, DesireInspiration, GapAxes, LifeStagePath, MyVisions, PainReward, Pic, StageHero, WorkLayout } from "@/features/app01/v3";
 import { STAGE_PHOTOS } from "@/features/app01/photos";
@@ -73,8 +74,8 @@ export default async function LevelPage({ params, searchParams }: {
     const items = stageItems(stage, latest[no].answers);
     return (
       <>
-        <ClearFx stage={no} message={stage.clear} photo={`/app01/photo/${STAGE_PHOTOS[no].name}.webp`}
-          images={no === 3 ? (await myVisions()).slice(0, 6).map((v) => v.url) : undefined} />
+        {/* 建築演出（?cleared=1 は初回確定のときだけ付く）。表示段階は既存の初回確定日時から求める */}
+        <CathedralBuildFx to={cathedralProgress(rows).count} xp={score.xp} />
         <section className="v3-clear" data-testid="a1-stage-clear">
           <Pic photo={STAGE_PHOTOS[no]} sizes="(min-width: 1100px) 1100px, 100vw" className="bg" priority />
           <div className="shade" aria-hidden="true" />

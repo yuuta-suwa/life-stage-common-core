@@ -227,6 +227,10 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
       const vp = dev.viewport;
       expect(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b.y + b.height <= vp.height, `${name}：Login が画面内`);
       expect(b.height >= 44 && b.width >= 120, `${name}：押せる大きさ（${Math.round(b.width)}×${Math.round(b.height)}）`);
+      if (vp.width <= 640 && vp.height > vp.width) {
+        const fit = await p.evaluate(() => [".ls6-stage", ".ls6-cstage"].every((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.x >= -1 && r.right <= innerWidth + 1; }));
+        expect(fit, `${name}：スマホ縦は映像・ログイン画面を縮小して全体を表示（左右が切れない）`);
+      }
       await shot(p, `v4-10-opening-${name}`);
       await ctx.close();
     }

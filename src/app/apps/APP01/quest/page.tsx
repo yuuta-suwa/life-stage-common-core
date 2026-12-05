@@ -9,6 +9,8 @@ import { CARD_STATE_LABEL, cardState, isCompleted } from "@/features/app01/v2";
 import { FxToggle } from "@/features/app01/clear-fx";
 import { Pic, PhotoJourney } from "@/features/app01/v3";
 import { STAGE_PHOTOS } from "@/features/app01/photos";
+import { CATHEDRAL, cathedralProgress } from "@/features/app01/cathedral";
+import { CathedralFigure } from "@/features/app01/cathedral-view";
 
 /** QUEST｜LIFE JOURNEY MAP（10 LEVEL の全体像）。状態は色だけでなく記号と文字でも示す。確定（完了）と教育到達は別のもの */
 const day = (v?: string | null) => (v ? new Date(v).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" }) : "—");
@@ -25,6 +27,7 @@ export default async function QuestPage({ searchParams }: { searchParams: Promis
   const states = stageStates(rows);
   const current = resumeStage(states);
   const score = xp(rows);
+  const cathedral = cathedralProgress(rows);
   const done = Object.values(states).filter((x) => x === "confirmed").length;
   return (
     <>
@@ -37,6 +40,15 @@ export default async function QuestPage({ searchParams }: { searchParams: Promis
         <div><h2>LIFE JOURNEY MAP</h2><p>私の人生設計の旅</p></div>
         <div className="ls-ring" style={{ "--p": done * 10, "--size": "72px" } as React.CSSProperties} role="img" aria-label={`確定 ${done} / 10`}><span>{done * 10}<small>%</small></span></div>
       </div>
+      <section className="cth-mini" data-testid="a1-cathedral-mini" aria-label="人生設計の大聖堂の進捗">
+        <CathedralFigure level={cathedral.count} />
+        <div>
+          <p className="cth-ey">THE CATHEDRAL OF MY LIFE｜人生設計の大聖堂</p>
+          <p className="cth-mini-pct"><b>{cathedral.pct}%</b>　{cathedral.count} / 10 STAGES CLEAR　XP {cathedral.xp} / 1000</p>
+          <p className="ls-small">現在の建築段階：{CATHEDRAL[cathedral.count].en}｜{CATHEDRAL[cathedral.count].state}</p>
+          <Link className="ls-btn ghost" href="/apps/APP01/cathedral">建築の軌跡を見る</Link>
+        </div>
+      </section>
       <PhotoJourney states={states} current={current} href={(n) => `/apps/APP01/level/${n}`} />
       <div className="a1-legend" aria-label="凡例">
         <span>✓ 確定済み</span><span>● 現在地</span><span>○ 挑戦できます／入力中</span><span>! 再確認が必要</span><span>🔒 未開放</span>
