@@ -199,3 +199,14 @@ AT01〜AT20 の自動・実DB・画面とも全件合格、Critical/High の権�
 - 実行：`/tmp` 側の実行スクリプトで DB 初期化 → 非公開の教材パック登録 → 画像登録 → E2E（教材と画像はリポジトリ外）
 - 結果（2026-12-05）：lint・typecheck・`pnpm test` 274（単体＋DB）・build 合格。E2E discovery-quests 24/24、discovery-progress 20/20、回帰 home 4・app-links 4・admins 6・app00 16・app01 34・app01-v2 11・app01-cathedral 12・app02 19・app02-phase2 13（すべて合格）
 - 未検証：実機（iPhone・iPad・Mac）、本番環境
+
+## APP02 DISCOVERY｜最終品質検証（2026-12-06・対象コミット abd60ad）
+上の「教育クエスト本体」の結果（2026-12-05）とは別の実行。`.next` を削除して abd60ad の作業ツリーから本番ビルドし直し、ローカル Supabase（DB 初期化 → 非公開の教材パック・画像の登録）で実行。実行時刻 2026-12-06T00:03:51Z〜00:16:32Z。
+- lint 0 件・typecheck 合格・`pnpm test` 274/274（単体＋DB）・build 合格
+- E2E（画面操作）：discovery-quests 24/24、discovery-progress 20/20
+- 既存アプリの回帰：home 4/4・app-links 4/4・admins 6/6・app00 16/16・app01 34/34・app01-v2 11/11・app01-cathedral 12/12・app02 19/19・app02-phase2 13/13
+- 混入検査（公開される配信物）：
+  - `pnpm check:bundle`：`.next/static` 325 ファイルに秘密鍵・service_role・ソースマップなし
+  - 追加の機械検査（`.next/static`＋`public` 548 ファイル）：secret key・service_role・JWT・秘密鍵・DB 接続文字列・メールアドレス・テスト用アカウント・未公開フェーズの名称・進捗画像はすべて 0 件。原典の行（20 文字以上）との一致は既存の製品名 1 種のみ（APP01 由来・教材本文ではない）
+  - サーバー出力（`.next/server`）：原典の行との一致は画面見出し・製品名の英語表記 5 種のみ（コードに書いた見出し）。教材本文・設問は含まれない（教材は DB から本人の権限で取得）
+- 未検証：実機（iPhone・iPad・Mac。手順は `docs/APP02_DISCOVERY_RELEASE.md` §4）、本番環境（未反映）
