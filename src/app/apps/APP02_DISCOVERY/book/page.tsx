@@ -4,10 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { Flash, formatDateTime } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { PrintButton } from "@/components/copy-button";
-import { loadBooks, loadOutline, loadProgress } from "@/features/discovery/data";
+import { loadBooks, loadOutline, loadProgress, loadVisionUrls } from "@/features/discovery/data";
 import { BASE, displayLevel } from "@/features/discovery/progress";
-import { bookCells, bookChapters, bookMap, bookMotivation, bookStartYear } from "@/features/discovery/book";
-import { AbilityMap, MotivationChart } from "@/features/discovery/views";
+import { bookCells, bookChapters, bookMap, bookMotivation, bookStartYear, bookVision } from "@/features/discovery/book";
+import { AbilityMap, MotivationChart, VisionGrid } from "@/features/discovery/views";
 import { ProgressVisual } from "@/features/discovery/visual";
 import { confirmBook, generateBook } from "../actions";
 
@@ -90,7 +90,7 @@ export default async function DiscoveryBook({ searchParams }: { searchParams: Pr
             )}
             <PrintButton label="PDF で保存（印刷）" className="ls-btn ghost" />
           </div>
-          <BookBody outline={outline} book={selected} level={displayLevel(progress)} />
+          <BookBody outline={outline} book={selected} level={displayLevel(progress)} urls={await loadVisionUrls(supabase, bookVision(selected.snapshot).map((v) => v.key))} />
         </>
       ) : null}
       {back}
@@ -98,11 +98,12 @@ export default async function DiscoveryBook({ searchParams }: { searchParams: Pr
   );
 }
 
-function BookBody({ outline, book, level }: { outline: NonNullable<Awaited<ReturnType<typeof loadOutline>>>; book: NonNullable<Awaited<ReturnType<typeof loadBooks>>>[number]; level: number }) {
+function BookBody({ outline, book, level, urls }: { outline: NonNullable<Awaited<ReturnType<typeof loadOutline>>>; book: NonNullable<Awaited<ReturnType<typeof loadBooks>>>[number]; level: number; urls: Record<string, string> }) {
   const snap = book.snapshot;
   const chapters = bookChapters(outline, snap);
   const cells = bookCells(snap);
   const start = bookStartYear(snap);
+  const vision = bookVision(snap);
   return (
     <article className="dsc-book" data-testid="dsc-book" data-version={book.version_no}>
       <header className="dsc-book-cover">
@@ -116,6 +117,7 @@ function BookBody({ outline, book, level }: { outline: NonNullable<Awaited<Retur
       {chapters.map((c) => (
         <section key={c.no} className="dsc-book-ch" data-chapter={c.no}>
           <h3><span className="no">CHAPTER {String(c.no).padStart(2, "0")}</span>{c.en}<small>{c.ja}</small></h3>
+          {c.charts.includes("vision") && vision.length ? <VisionGrid entries={vision} urls={urls} testId="dsc-book-vision" /> : null}
           {c.charts.includes("motivation") ? <MotivationChart rows={bookMotivation(outline.abilities, snap)} /> : null}
           {c.charts.includes("map") ? <AbilityMap rows={bookMap(outline.abilities, snap)} /> : null}
           {c.sections.map((s, i) => (

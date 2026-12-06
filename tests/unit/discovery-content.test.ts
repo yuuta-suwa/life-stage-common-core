@@ -4,7 +4,7 @@ import {
   radarPoints, satisfies, screenOfKey, screenTally, type Ability, type Answers, type Screen,
 } from "@/features/discovery/content";
 import { bookChapters } from "@/features/discovery/book";
-import { relationPrompt } from "@/features/discovery/profile";
+import { app01ConfirmedLevels, app01Entries, app01Highlights, relationPrompt, visionEntries } from "@/features/discovery/profile";
 
 // 原典の文言は使わない（合成データ）
 const AB: Ability[] = Array.from({ length: 7 }, (_, i) => ({ no: i + 1, src: "x", code: `P${i + 1}`, kana: "", ja: `力${i + 1}`, formal: "", lead: [] }));
@@ -103,5 +103,64 @@ describe("DISCOVERY 目次・条件・BOOK", () => {
     expect(t).toContain("願望A");
     expect(t).not.toContain("家計の詳細");
     expect(t).toContain("付け加えない");
+  });
+});
+
+describe("DISCOVERY APP01 全 10 LEVEL の引き継ぎ", () => {
+  const app01 = {
+    "1": { q1: "海の見える家", q9: ["家族と世界旅行", "自分の教室を開く"] },
+    "2": { q1: 150000, q2: 80000, q5: 600000, q9_amount: 30000000, q9_year: "2036" },
+    "3": { images: [
+      { key: "u/APP01/a.jpg", desire_id: "q9-0", when: "2030年", who: "家族と", feeling: "幸福", caption: "ハワイの海辺" },
+      { key: "u/APP01/b.jpg", desire: "自分の教室を開く", caption: "教室", main: true },
+    ] },
+    "4": { q6: "人の可能性を広げる人生" },
+    "5": { q1: "貯蓄の詳細" },
+    "7": { q1: "集客が役立つ" },
+    "8": { q1: "自己理解" },
+    "9": { q1: "教室を 3 拠点", q2: "1 拠点目を開く", q3: "企画書を書く", q4_long: "2036-12-31", q4_mid: "2030-03-31", q4_short: "2027-06-30", q7: "物件を見る", q8: "2027-01-10" },
+    "10": { q6: "yes" },
+  };
+  const profile = { app00: [], app01 };
+  it("確定済みの LEVEL をすべて返す（LEVEL03 は画像として別扱い）", () => {
+    expect(app01ConfirmedLevels(profile)).toEqual([1, 2, 3, 4, 5, 7, 8, 9, 10]);
+    const nos = new Set(app01Entries(profile).map((x) => x.no));
+    expect([...nos].sort((a, b) => a - b)).toEqual([1, 2, 4, 5, 7, 8, 9, 10]);
+    expect(app01Entries(profile).some((x) => x.no === 2 && x.a.includes("150,000円"))).toBe(true);
+  });
+  it("ビジョンボード：願望（ID・旧形式の文言とも）・時期・説明、メイン画像が先頭", () => {
+    const v = visionEntries(profile);
+    expect(v[0]).toMatchObject({ key: "u/APP01/b.jpg", desire: "自分の教室を開く", main: true });
+    expect(v[1]).toMatchObject({ desire: "家族と世界旅行", when: "2030年", who: "家族と", feeling: "幸福", caption: "ハワイの海辺" });
+  });
+  it("要点：人生の目的・優先願望・長期／中期／短期と期限・最初の行動・家計簿の合計", () => {
+    const h = app01Highlights(profile);
+    expect(h.purpose).toBe("人の可能性を広げる人生");
+    expect(h.desires).toEqual(["家族と世界旅行", "自分の教室を開く"]);
+    expect(h.goals.map((g) => [g.term, g.goal, g.due])).toEqual([["長期", "教室を 3 拠点", "2036-12-31"], ["中期", "1 拠点目を開く", "2030-03-31"], ["短期", "企画書を書く", "2027-06-30"]]);
+    expect(h.firstAction).toContain("物件を見る");
+    expect(h.budget?.monthly).toBe("230,000円");
+    expect(h.budget?.target).toContain("2036");
+    expect(app01Highlights({ app00: [], app01: {} })).toMatchObject({ purpose: "", desires: [], goals: [], budget: null });
+  });
+  it("外部 AI 依頼文は LEVEL01・04・09 の sensitive でない回答だけ（金額・ギャップ・画像は含めない）", () => {
+    const t = relationPrompt(profile, AB);
+    expect(t).toContain("人の可能性を広げる人生");
+    expect(t).toContain("教室を 3 拠点");
+    expect(t).not.toContain("150,000");
+    expect(t).not.toContain("貯蓄の詳細");
+    expect(t).not.toContain("集客が役立つ");
+    expect(t).not.toContain("u/APP01");
+  });
+  it("BOOK：願望の章にビジョンボード、条件の章に家計簿、ロードマップの章に目標と期限", () => {
+    const outline = parseOutline({ version: "t", meta: { abilities: AB, levels: [], chapters: Array.from({ length: 10 }, (_, i) => ({ no: i + 1, en: `C${i + 1}`, ja: "" })) }, screens: [] })!;
+    const ch = bookChapters(outline, { name: "", profile, answers: {} });
+    const vals = (n: number) => ch[n - 1].sections.flatMap((s) => s.items.map((i) => i.value)).join("|");
+    expect(ch[1].charts).toContain("vision");
+    expect(vals(2)).toContain("家族と世界旅行");
+    expect(vals(3)).toContain("人の可能性を広げる人生");
+    expect(vals(4)).toContain("150,000円");
+    expect(vals(9)).toContain("2036-12-31");
+    expect(vals(10)).toContain("はい");
   });
 });

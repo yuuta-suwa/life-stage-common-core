@@ -62,3 +62,13 @@ export async function loadBooks(supabase: SupabaseClient): Promise<Book[] | null
   if (error) return null;
   return (data ?? []).map(parseBook).filter((b): b is Book => !!b);
 }
+
+/** ビジョンボード画像の短時間の署名付き URL（Storage の RLS：本人の APP01 フォルダ・APP01 権限がある場合のみ。取得できなければ空） */
+export async function loadVisionUrls(supabase: SupabaseClient, keys: string[]): Promise<Record<string, string>> {
+  if (!keys.length) return {};
+  const { data, error } = await supabase.storage.from("user-files").createSignedUrls(keys.slice(0, 60), 60 * 30);
+  if (error || !data) return {};
+  const out: Record<string, string> = {};
+  for (const d of data) if (d.path && d.signedUrl && !d.error) out[d.path] = d.signedUrl;
+  return out;
+}

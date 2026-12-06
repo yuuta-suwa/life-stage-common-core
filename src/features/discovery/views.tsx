@@ -1,5 +1,5 @@
 import { radarPoints, type MapRow, type MotivationRow, type Profile } from "./content";
-import { app00Entries, app01Entries } from "./profile";
+import { app00Entries, app01ConfirmedLevels, app01Entries, app01Highlights, visionEntries, type VisionEntry } from "./profile";
 
 const NEED = "#142330";
 const WANT = "#b29a6c";
@@ -84,14 +84,19 @@ export function AbilityMap({ rows }: { rows: MapRow[] }) {
 }
 
 /** APP00・APP01 から引き継いだ本人の回答（原文のまま。AI の分析や解釈は加えない） */
-export function ProfileView({ profile, compact = false }: { profile: Profile | null; compact?: boolean }) {
+export function ProfileView({ profile, compact = false, urls = {} }: { profile: Profile | null; compact?: boolean; urls?: Record<string, string> }) {
   if (!profile) {
     return <p className="dsc-note" role="alert">APP00・APP01 の記録を読み込めませんでした。時間をおいて再読み込みしてください。</p>;
   }
   const a0 = app00Entries(profile);
   const a1 = app01Entries(profile);
+  const levels = app01ConfirmedLevels(profile);
+  const hl = app01Highlights(profile);
+  const vision = visionEntries(profile);
+  const byLevel = new Map<number, typeof a1>();
+  for (const x of a1) byLevel.set(x.no, [...(byLevel.get(x.no) ?? []), x]);
   return (
-    <div className="dsc-profile" data-testid="dsc-profile">
+    <div className="dsc-profile" data-testid="dsc-profile" data-levels={levels.join(",")}>
       <section>
         <h3 className="dsc-h">APP00<span>｜心を動かされたこと・大切にしている価値（本人の記録）</span></h3>
         {a0.length === 0 ? (
@@ -101,14 +106,72 @@ export function ProfileView({ profile, compact = false }: { profile: Profile | n
         )}
       </section>
       <section>
-        <h3 className="dsc-h">APP01<span>｜人生願望・人生の目的（本人の記録）</span></h3>
-        {a1.length === 0 ? (
+        <h3 className="dsc-h">APP01<span>｜人生設計（本人が確定した LEVEL {levels.length}/10）</span></h3>
+        {levels.length === 0 ? (
           <p className="dsc-note" data-testid="dsc-profile-a1-empty">確定済みの APP01 の記録はありません（未受講・未確定として扱います）。</p>
         ) : (
-          <ul className="dsc-kv">{a1.slice(0, compact ? 8 : undefined).map((x, i) => <li key={i}><b>{x.q}</b><span>{x.a}</span></li>)}</ul>
+          <>
+            {levels.length < 10 ? (
+              <p className="dsc-note" data-testid="dsc-profile-a1-partial">未確定の LEVEL：{Array.from({ length: 10 }, (_, i) => i + 1).filter((n) => !levels.includes(n)).map((n) => String(n).padStart(2, "0")).join("・")}（確定すると、ここに表示されます）</p>
+            ) : null}
+            <dl className="dsc-hl" data-testid="dsc-profile-highlights">
+              <div><dt>人生の目的</dt><dd data-testid="dsc-hl-purpose">{hl.purpose || "未確定"}</dd></div>
+              <div><dt>優先したい願望</dt><dd data-testid="dsc-hl-desires">{hl.desires.length ? <ol>{hl.desires.map((d, i) => <li key={i}>{d}</li>)}</ol> : "未確定"}</dd></div>
+              <div>
+                <dt>長期・中期・短期の目標</dt>
+                <dd data-testid="dsc-hl-goals">{hl.goals.length ? <ul>{hl.goals.map((g) => <li key={g.term}><b>{g.term}</b>{g.goal || "（目標未記入）"}{g.due ? <small>期限：{g.due}</small> : null}</li>)}</ul> : "未確定"}</dd>
+              </div>
+              {hl.firstAction ? <div><dt>最初の行動</dt><dd>{hl.firstAction}</dd></div> : null}
+              <div>
+                <dt>幸福の未来家計簿</dt>
+                <dd data-testid="dsc-hl-budget">{hl.budget ? <>月額合計 {hl.budget.monthly}／年額合計 {hl.budget.annual}／目標資産 {hl.budget.target}<small>{hl.budget.assumption}</small></> : "未確定"}</dd>
+              </div>
+            </dl>
+          </>
         )}
       </section>
+      {vision.length ? (
+        <section>
+          <h3 className="dsc-h">VISION BOARD<span>｜ビジョンボード（{vision.length} 枚）</span></h3>
+          <VisionGrid entries={vision.slice(0, compact ? 4 : undefined)} urls={urls} testId="dsc-profile-vision" />
+        </section>
+      ) : null}
+      {!compact && levels.length ? (
+        <section>
+          <h3 className="dsc-h">ALL LEVELS<span>｜APP01 全 LEVEL の確定回答</span></h3>
+          {Array.from(byLevel.entries()).map(([no, items]) => (
+            <details key={no} className="dsc-fold" data-testid={`dsc-profile-level-${no}`}>
+              <summary>{items[0].stage}</summary>
+              <ul className="dsc-kv">{items.map((x, i) => <li key={i}><b>{x.q}</b><span>{x.a}</span></li>)}</ul>
+            </details>
+          ))}
+        </section>
+      ) : null}
     </div>
   );
 }
 
+/** ビジョンボードの画像と、画像に紐づく願望・時期・場面・気持ち・説明（APP01 LEVEL03 の確定版） */
+export function VisionGrid({ entries, urls, testId }: { entries: VisionEntry[]; urls: Record<string, string>; testId?: string }) {
+  return (
+    <ul className="dsc-vision" data-testid={testId}>
+      {entries.map((v) => (
+        <li key={v.key} data-main={v.main ? "1" : undefined}>
+          {urls[v.key] ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 本人の非公開画像（短時間の署名付き URL）
+            <img src={urls[v.key]} alt={v.caption || v.desire || "ビジョンボードの画像"} loading="lazy" />
+          ) : (
+            <span className="ph" role="img" aria-label="画像を表示できません">画像を表示できません</span>
+          )}
+          <div>
+            {v.desire ? <p><b>願望</b>{v.desire}</p> : null}
+            {v.when ? <p><b>実現したい時期</b>{v.when}</p> : null}
+            {v.who ? <p><b>場面</b>{v.who}</p> : null}
+            {v.feeling ? <p><b>気持ち</b>{v.feeling}</p> : null}
+            {v.caption ? <p><b>説明</b>{v.caption}</p> : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

@@ -222,3 +222,24 @@ h3.dsc-lesson-h { font-size: 16px; }
   .dsc-book { border: 0; padding: 0; }
   .dsc-table-wrap, .dsc-cells-wrap { overflow: visible; }
 }
+
+/* 引き継ぎの要点・ビジョンボード（APP01 全 LEVEL） */
+.dsc-hl { display: grid; gap: 8px; margin: 8px 0 0; }
+.dsc-hl > div { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 4px 12px; padding: 10px 12px; background: #faf7f0; border-radius: 8px; }
+.dsc-hl dt { font-size: 12px; color: #7a6640; font-weight: 700; }
+.dsc-hl dd { margin: 0; overflow-wrap: anywhere; }
+.dsc-hl dd ol, .dsc-hl dd ul { margin: 0; padding-left: 1.2em; }
+.dsc-hl dd b { margin-right: 6px; color: #142330; }
+.dsc-hl small { display: block; color: #5b6470; font-size: 12px; }
+@media (max-width: 560px) { .dsc-hl > div { grid-template-columns: minmax(0, 1fr); } }
+.dsc-vision { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.dsc-vision li { background: #fff; border: 1px solid #e6dfd1; border-radius: 10px; overflow: hidden; }
+.dsc-vision li[data-main] { border-color: #b29a6c; }
+.dsc-vision img, .dsc-vision .ph { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef2f7; }
+.dsc-vision .ph { display: grid; place-items: center; color: #5b6470; font-size: 13px; }
+.dsc-vision div { padding: 8px 10px; display: grid; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.dsc-vision p { margin: 0; }
+.dsc-vision p b { display: block; font-size: 11px; color: #7a6640; }
+@media print { .dsc-vision { grid-template-columns: repeat(3, 1fr); } .dsc-vision li { break-inside: avoid; } }
+.dsc-ai-steps { margin: 8px 0; padding-left: 1.4em; display: grid; gap: 4px; }
+.dsc-ai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }

@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { chromium, createUser, db, expect, loginContext, sql, step, summary } from "./lib.mjs";
+import { chromium, createUser, db, env, expect, loginContext, sql, step, summary } from "./lib.mjs";
 
 const RUN = Date.now().toString(36);
 const SA = `dq-sa-${RUN}@e2e.test`, U = `dq-u-${RUN}@e2e.test`, O = `dq-o-${RUN}@e2e.test`, N = `dq-n-${RUN}@e2e.test`;
@@ -28,6 +28,10 @@ const shot = (p, name, full = false) => p.screenshot({ path: path.join(SHOTS, `$
 const TREASURE = "E2E-TREASURE-夕日の海で感じた自由";
 const DESIRE = "E2E-DESIRE-家族と世界を旅する";
 const SENSITIVE = "E2E-SENSITIVE-家計の詳細";
+const PURPOSE = "E2E-PURPOSE-人の可能性を広げる人生";
+const GOAL_LONG = "E2E-GOAL-教室を3拠点";
+const VISION_CAPTION = "E2E-VISION-ハワイの海辺で家族と";
+const GAP = "E2E-GAP-貯蓄の詳細";
 
 async function rpcAs(uid, fn, args = [], aal = "aal1") {
   await db.query("begin");
@@ -161,7 +165,22 @@ async function completeQuest(p, uid, n) {
       await rpcAs(ids[e], "accept_invitation", [inv.token]);
     }
     await sql("insert into public.a0_quests(user_id, quest_no, status, step, treasure, confirmed_at) values($1, 1, 'completed', 'clear', $2, now())", [ids[U], TREASURE]);
-    await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values($1, 1, 1, $2)", [ids[U], JSON.stringify({ q1: DESIRE, q5: SENSITIVE })]);
+    // APP01 全 10 LEVEL の確定版（家計簿・ビジョンボード画像と説明・願望・期限・目的・目標と期限を含む）
+    const imgKey = `${ids[U]}/APP01/e2e-vision.webp`;
+    const up = await fetch(`${env.sbUrl}/storage/v1/object/user-files/${imgKey}`, {
+      method: "POST", headers: { apikey: env.sbSecret, Authorization: `Bearer ${env.sbSecret}`, "Content-Type": "image/webp", "x-upsert": "true" },
+      body: fs.readFileSync("public/app00/photo/ch-discovery.webp"),
+    });
+    expect(up.ok, `画像の準備 ${up.status}`);
+    const L = {
+      1: { q1: DESIRE, q5: SENSITIVE, q9: [DESIRE, "E2E-自分の教室を開く"] },
+      2: { q1: 150000, q2: 80000, q5: 600000, q9_amount: 30000000, q9_year: "2036" },
+      3: { images: [{ key: imgKey, desire_id: "q9-0", when: "2030年夏", who: "家族と", feeling: "幸福", caption: VISION_CAPTION, main: true }] },
+      4: { q6: PURPOSE }, 5: { q1: GAP }, 6: { q5: "E2E-今挑戦する理由" }, 7: { q1: "E2E-集客が役立つ" }, 8: { q6: "E2E-次に学びたいこと" },
+      9: { q1: GOAL_LONG, q2: "E2E-1拠点目", q3: "E2E-企画書", q4_long: "2036-12-31", q4_mid: "2030-03-31", q4_short: "2027-06-30", q7: "E2E-物件を見る", q8: "2027-01-10" },
+      10: { q1: "yes", q6: "yes" },
+    };
+    for (const [s, a] of Object.entries(L)) await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values($1, $2, 1, $3)", [ids[U], Number(s), JSON.stringify(a)]);
     before = await others();
   });
 
@@ -209,6 +228,18 @@ async function completeQuest(p, uid, n) {
     await p.goto(`${HOME}/quest/1/D03`);
     const prof = await p.getByTestId("dsc-profile").innerText();
     expect(prof.includes(TREASURE) && prof.includes(DESIRE), "引き継ぎの表示");
+    expect((await p.getByTestId("dsc-profile").getAttribute("data-levels")) === "1,2,3,4,5,6,7,8,9,10", "全 10 LEVEL");
+    expect((await p.getByTestId("dsc-hl-purpose").innerText()).includes(PURPOSE), "人生の目的");
+    const goals = await p.getByTestId("dsc-hl-goals").innerText();
+    expect(goals.includes(GOAL_LONG) && goals.includes("2036-12-31") && goals.includes("2027-06-30"), `目標と期限 ${goals}`);
+    expect((await p.getByTestId("dsc-hl-budget").innerText()).includes("230,000円"), "未来家計簿");
+    const vis = p.getByTestId("dsc-profile-vision");
+    const vt = await vis.innerText();
+    expect(vt.includes(VISION_CAPTION) && vt.includes("2030年夏") && vt.includes(DESIRE), `ビジョンボードの説明・期限・願望 ${vt}`);
+    expect(await vis.locator("img").evaluate((im) => im.complete || new Promise((r) => { im.onload = r; im.onerror = r; })).then(() => vis.locator("img").evaluate((im) => im.naturalWidth > 0)), "ビジョンボードの画像が表示されない");
+    for (const n of [2, 5, 7, 8, 10]) expect(await p.getByTestId(`dsc-profile-level-${n}`).count() === 1, `LEVEL ${n} の確定回答`);
+    await p.getByTestId("dsc-profile-level-5").locator("summary").click();
+    expect((await p.getByTestId("dsc-profile-level-5").innerText()).includes(GAP), "LEVEL05 の回答");
     await answerScreen(p, { "q1.app00": "confirmed", "q1.app01": "partly", "q1.note": "E2E：家族との時間をもっと大切にしたい" });
     await shot(p, "q01-d03-profile", true);
     await p.reload();
@@ -272,10 +303,25 @@ async function completeQuest(p, uid, n) {
     await playQuest(p, 4, {
       D12: { "a1.relation": "direct", "a2.relation": "none", "a3.relation": "hold", "q4.confirm": "differ", "q4.requirements": "E2E：時間とお金の余裕" },
     }, async () => {
-      await p.locator(".dsc-ai summary").click();
-      const prompt = await p.locator(".dsc-prompt").innerText();
-      expect(prompt.includes(DESIRE) && prompt.includes(TREASURE), "依頼文に本人の記録がない");
-      expect(!prompt.includes(SENSITIVE), "依頼文に家計等の詳細が含まれる");
+      const prompt = await p.getByTestId("dsc-ai-prompt").innerText();
+      expect(prompt.includes(DESIRE) && prompt.includes(TREASURE) && prompt.includes(PURPOSE) && prompt.includes(GOAL_LONG), "依頼文に本人の記録がない");
+      for (const w of [SENSITIVE, GAP, "150,000", "e2e-vision", VISION_CAPTION, U]) expect(!prompt.includes(w), `依頼文に含めない情報「${w}」が含まれる`);
+      expect((await p.getByTestId("dsc-ai-scope").innerText()).includes("含めないもの"), "含める範囲の説明");
+      const links = await p.getByTestId("dsc-ai-link").evaluateAll((as) => as.map((a) => [a.getAttribute("href"), a.getAttribute("target"), a.getAttribute("rel")]));
+      expect(links.some(([h]) => h === "https://chatgpt.com/") && links.every(([, tg, rel]) => tg === "_blank" && rel.includes("noopener")), `AI へのリンク ${JSON.stringify(links)}`);
+      // コピー → 貼り付け → 本人が修正 → 保存（自動保存）
+      await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+      await p.getByRole("button", { name: "依頼文をコピー" }).click();
+      expect((await p.evaluate(() => navigator.clipboard.readText())) === prompt, "コピーした内容が表示と違う");
+      const ai = p.locator('.dsc-q[data-key="q4.ai_text"] textarea');
+      await ai.fill("E2E-AI整理：発信は直接的な関連（本人が修正済み）");
+      await ai.blur();
+      for (let i = 0; i < 40; i++) {
+        const r = await sql("select value #>> '{}' v from public.discovery_answers where user_id=$1 and item_key='q4.ai_text'", [ids[U]]);
+        if (r[0]?.v?.includes("本人が修正済み")) break;
+        await p.waitForTimeout(250);
+      }
+      expect((await sql("select value #>> '{}' v from public.discovery_answers where user_id=$1 and item_key='q4.ai_text'", [ids[U]]))[0]?.v?.includes("本人が修正済み"), "貼り付けた AI 整理文が保存されない");
       await shot(p, "q04-d12-relation", true);
     });
     await completeQuest(p, ids[U], 4);
@@ -346,7 +392,8 @@ async function completeQuest(p, uid, n) {
     const book = p.getByTestId("dsc-book");
     expect(await book.locator("[data-chapter]").count() === 10, "10 章");
     const bt = await book.innerText();
-    for (const w of [TREASURE, DESIRE, "iPhone で先に保存", "発信", "保留"]) expect(bt.includes(w), `BOOK に「${w}」がない`);
+    for (const w of [TREASURE, DESIRE, "iPhone で先に保存", "発信", "保留", PURPOSE, GOAL_LONG, "2036-12-31", "150,000円", VISION_CAPTION, "E2E-AI整理"]) expect(bt.includes(w), `BOOK に「${w}」がない`);
+    expect(await book.getByTestId("dsc-book-vision").locator("img").count() === 1, "BOOK にビジョンボードの画像がない");
     expect(await book.getByTestId("dsc-motivation-chart").count() === 1 && await book.getByTestId("dsc-ability-map").count() === 1 && await book.getByTestId("dsc-book-cells").count() === 1, "図表");
     expect((await p.getByTestId("dsc-book-actions").getAttribute("data-confirmed")) === "0", "未確認のはず");
     await shot(p, "q10-book-v1", true);

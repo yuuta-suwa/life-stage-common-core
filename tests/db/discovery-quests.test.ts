@@ -180,4 +180,24 @@ describe("APP00・APP01 の引き継ぎ", () => {
     await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values ($1, 1, 1, '{\"q9\":\"海の見える家\"}')", [u.id]);
     expect((await rpc<{ app01: Record<string, { q9: string }> }>(u.id, "discovery_profile")).app01["1"].q9).toBe("海の見える家");
   });
+  it("APP01 全 10 LEVEL の最新の確定版（家計簿・ビジョンボード・目標を含む）。他人の記録は含まれず、APP01 のデータは変わらない", async () => {
+    const u = await invitedUser(root.id, [APP]);
+    const other = await invitedUser(root.id, [APP]);
+    for (let s = 1; s <= 10; s++) {
+      await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values ($1, $2, 1, $3)", [u.id, s, JSON.stringify({ old: s })]);
+      await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values ($1, $2, 2, $3)", [u.id, s, JSON.stringify({ v: s })]);
+    }
+    await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values ($1, 3, 3, $2)",
+      [u.id, JSON.stringify({ images: [{ key: `${u.id}/APP01/x.jpg`, when: "2030年", caption: "海辺" }] })]);
+    await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values ($1, 2, 1, '{\"q1\": 999}')", [other.id]);
+    const before = await sql("select count(*)::int n, md5(string_agg(answers::text, ',' order by stage_no, version)) h from public.app01_stage_history where user_id = $1", [u.id]);
+    const p = await rpc<{ app01: Record<string, Record<string, unknown>> }>(u.id, "discovery_profile");
+    expect(Object.keys(p.app01).sort((a, b) => Number(a) - Number(b))).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+    expect(p.app01["2"]).toEqual({ v: 2 });
+    expect(p.app01["9"]).toEqual({ v: 9 });
+    expect((p.app01["3"].images as { caption: string }[])[0].caption).toBe("海辺");
+    expect(JSON.stringify(p)).not.toContain("999");
+    const after = await sql("select count(*)::int n, md5(string_agg(answers::text, ',' order by stage_no, version)) h from public.app01_stage_history where user_id = $1", [u.id]);
+    expect(after).toEqual(before);
+  });
 });

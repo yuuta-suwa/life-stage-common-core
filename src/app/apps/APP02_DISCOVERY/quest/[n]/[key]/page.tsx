@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Flash } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { CopyButton } from "@/components/copy-button";
-import { loadBooks, loadConditions, loadOutline, loadProfile, loadProgress, loadScreen } from "@/features/discovery/data";
+import { loadBooks, loadConditions, loadOutline, loadProfile, loadProgress, loadScreen, loadVisionUrls } from "@/features/discovery/data";
 import { BASE, QUESTS, awaitingCompletion } from "@/features/discovery/progress";
 import {
   SCREEN_KEY, conditionLabels, focusCandidates, mapRows, motivationRows, screenTally, screensOfQuest,
@@ -14,12 +14,19 @@ import {
 import { Lessons, LessonView } from "@/features/discovery/lesson";
 import { AnswerField, CellsField } from "@/features/discovery/fields";
 import { AbilityMap, MotivationChart, ProfileView } from "@/features/discovery/views";
-import { relationPrompt } from "@/features/discovery/profile";
+import { relationPrompt, visionEntries } from "@/features/discovery/profile";
 import { completeDiscovery, saveAnswer } from "../../../actions";
 
 export const metadata = { title: "APP02 DISCOVERY｜QUEST" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
+
+/** 外部 AI への入口（新しいタブで開くだけ。内容の自動送信はしない） */
+const AI_LINKS = [
+  { href: "https://chatgpt.com/", label: "ChatGPT を開く" },
+  { href: "https://gemini.google.com/", label: "Gemini を開く" },
+  { href: "https://claude.ai/", label: "Claude を開く" },
+];
 
 /**
  * クエストの各画面（D02〜D23）：教材本文（非公開 DB から）→ 設問（自動保存）→ 前後の画面。
@@ -120,14 +127,26 @@ async function Fields({ screen, answers, outline }: { screen: Screen; answers: A
         if (screen.special === "relation" && f.key === "q4.ai_text") {
           return (
             <div key={f.key}>
-              <details className="dsc-fold dsc-ai">
+              <details className="dsc-fold dsc-ai" open data-testid="dsc-ai">
                 <summary>外部 AI で整理する（任意・費用はかかりません）</summary>
-                <p className="dsc-note">
-                  この依頼文をコピーして、普段お使いの AI に貼り付けてください。結果は参考です。あなた自身の想いと一致する部分だけを下の欄に貼り付け、
-                  次の質問で「一致している／一部修正したい／異なる／まだ分からない」を選んでください。AI の結果に同意しなくても完了できます。
+                <ol className="dsc-ai-steps">
+                  <li>下の依頼文を確かめる（必要なら、コピー後に AI の入力欄で書き換えてかまいません）</li>
+                  <li>「依頼文をコピー」→「ChatGPT を開く」などで普段お使いの AI に貼り付ける</li>
+                  <li>結果のうち、あなた自身の想いと一致する部分だけを下の「外部 AI による整理文」に貼り付け、必要なら直す（自動保存・4,000 字まで）</li>
+                  <li>次の質問で「一致している／一部修正したい／異なる／まだ分からない」を選ぶ（AI の結果に同意しなくても完了できます）</li>
+                </ol>
+                <p className="dsc-note" data-testid="dsc-ai-scope">
+                  <b>依頼文に含めるもの：</b>APP01 の人生願望（LEVEL01）・人生の目的（LEVEL04）・目標と期限（LEVEL09）のうち家計や人間関係の詳細でない回答、APP00 の宝物、7 つの力の名前。<br />
+                  <b>含めないもの：</b>氏名・メールアドレス・未来家計簿などの金額・人間関係の詳細・ビジョンボードの画像。
                 </p>
-                <pre className="dsc-prompt">{relationPrompt(profile, outline.abilities)}</pre>
-                <CopyButton text={relationPrompt(profile, outline.abilities)} label="依頼文をコピー" className="ls-btn ghost" />
+                <pre className="dsc-prompt" data-testid="dsc-ai-prompt">{relationPrompt(profile, outline.abilities)}</pre>
+                <p className="dsc-ai-actions">
+                  <CopyButton text={relationPrompt(profile, outline.abilities)} label="依頼文をコピー" className="ls-btn gold" />
+                  {AI_LINKS.map((l) => (
+                    <a key={l.href} className="ls-btn ghost" href={l.href} target="_blank" rel="noopener noreferrer" data-testid="dsc-ai-link">{l.label}</a>
+                  ))}
+                </p>
+                <p className="dsc-note">外部の AI サービスの利用は、そのサービスの規約に従います。LIFE STAGE から AI へ自動で送信することはありません。</p>
               </details>
               {field(f)}
             </div>
@@ -160,12 +179,14 @@ async function Special({ screen, answers, outline }: { screen: Screen; answers: 
   switch (screen.special) {
     case "profile":
     case "relation": {
-      const profile = await loadProfile(await createClient());
+      const supabase = await createClient();
+      const profile = await loadProfile(supabase);
+      const urls = profile ? await loadVisionUrls(supabase, visionEntries(profile).map((v) => v.key)) : {};
       return (
         <section className="dsc-panel" aria-labelledby="dsc-prof-h">
           <h2 id="dsc-prof-h" className="dsc-h">YOUR RECORDS<span>｜APP00・APP01 から引き継いだ本人の回答</span></h2>
           <p className="dsc-note">本人が確定した回答を原文のまま表示しています（AI の分析や解釈は加えていません）。</p>
-          <ProfileView profile={profile} compact={screen.special === "relation"} />
+          <ProfileView profile={profile} compact={screen.special === "relation"} urls={urls} />
         </section>
       );
     }
