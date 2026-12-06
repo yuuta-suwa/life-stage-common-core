@@ -41,6 +41,12 @@
 | 既存データの復元が必要な場合 | `backup_20261206_dsc` から表単位で復元（`scripts/ops/db-restore-table.sql`、承認後） |
 | DISCOVERY 一式の撤去 | §3 の最終手段（承認・バックアップ後） |
 
+### 0.3 HOME の APP02 入れ替え・旧 APP02 の記録（2026-12-06 追加反映・D-116／D-117）
+| 状況 | 手順 |
+|---|---|
+| HOME を旧 APP02 に戻す | `src/app/account/page.tsx` の MAIN の APP02 行を冒頭コメントの旧定義に戻し、`HIDDEN_FROM_HOME` から "APP02" を外す。`src/features/program/journey.ts` の APP02 集計も旧版に戻す（コミットの revert で可）。DB 変更は不要 |
+| 旧 APP02 の記録の表示を止める | migration 20261206000200 の `private.discovery_profile_of` の定義を再実行（データ変更なし）。画面は `app02` が無ければ何も表示しない |
+
 ## 1. 本番反映の前提（承認事項）
 | # | 承認事項 | 理由 |
 |---|---|---|

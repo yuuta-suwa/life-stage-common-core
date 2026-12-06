@@ -81,7 +81,7 @@ async function finishLevel10(p) {
       await sql("insert into public.profiles(id,email,display_name,status) values($1,$2,'sa','active') on conflict do nothing", [ids[SA], SA]);
       await sql("insert into public.admin_roles(user_id, role) values($1,'super_admin')", [ids[SA]]);
     }
-    for (const [e, apps] of [[U, ["APP01", "APP02"]], [N, ["APP01"]], [E, ["APP01"]]]) {
+    for (const [e, apps] of [[U, ["APP01", "APP02", "APP02_DISCOVERY"]], [N, ["APP01"]], [E, ["APP01"]]]) {
       const inv = await rpcAs(ids[SA], "admin_create_invitation", [e, apps, null, "e2e", 72], "aal2");
       await rpcAs(ids[e], "accept_invitation", [inv.token]);
     }
@@ -189,11 +189,11 @@ async function finishLevel10(p) {
     const html = await p.locator("main").innerText();
     expect(html.includes("二度ない人生を") || html.includes("THE FINAL DISCOVERY"), "承認済みの最終メッセージ");
     const next = await p.getByTestId("a1-next-stage").innerText();
-    expect(next.includes("NEXT STAGE｜APP02") && next.includes("人生を描くことから、人生を実現するための成長戦略へ。"), "NEXT STAGE の案内");
+    expect(next.includes("NEXT STAGE｜APP02") && next.includes("DISCOVERY") && next.includes("人生を実現するために必要な力の発見へ"), "NEXT STAGE の案内");
     await p.screenshot({ path: path.join(SHOTS, "v06-final-next.png"), fullPage: true });
     const [{ n }] = await sql("select count(*)::int n from public.data_transfers d join public.app_snapshots s on s.id = d.source_snapshot_id where s.user_id=$1", [ids[U]]);
     await p.getByTestId("a1-start-app02").click();
-    await p.waitForURL(/\/apps\/APP02/, { timeout: 15000 });
+    await p.waitForURL(/\/apps\/APP02_DISCOVERY/, { timeout: 15000 });
     const [{ n: n2 }] = await sql("select count(*)::int n from public.data_transfers d join public.app_snapshots s on s.id = d.source_snapshot_id where s.user_id=$1", [ids[U]]);
     expect(n === n2, "APP02 を開いただけで自動的に引き継ぎ（上書き）が行われました");
   });
@@ -222,8 +222,8 @@ async function finishLevel10(p) {
     expect(await p.getByTestId("a1-clear-fx").count() === 0, "視差効果を減らす設定なのに演出が表示されました");
     await p.goto(`${BASE}/apps/APP01/final?celebrate=1`);
     expect(await p.getByTestId("a1-app02-denied").count() === 1 && await p.getByTestId("a1-start-app02").count() === 0, "権限なしの案内");
-    const r = await p.goto(`${BASE}/apps/APP02`);
-    expect(!/\/apps\/APP02$/.test(p.url()) || r.status() >= 400 || (await p.content()).includes("権限"), `権限なしで APP02 に入れました：${p.url()}`);
+    const r = await p.goto(`${BASE}/apps/APP02_DISCOVERY`);
+    expect(!/\/apps\/APP02_DISCOVERY$/.test(p.url()) || r.status() >= 400 || (await p.content()).includes("権限"), `権限なしで APP02 に入れました：${p.url()}`);
     await c2.close();
   });
 

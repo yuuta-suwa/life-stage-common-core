@@ -67,7 +67,7 @@ export default async function App01Home({ searchParams }: { searchParams: Promis
   const stale = isBlueprintStale(states, Boolean(bp.snapshot));
   const done = Object.values(states).filter((x) => x === "confirmed").length;
   if (isCompleted(rows)) {
-    return <CompletedHome userId={access.user_id!} hasApp02={access.apps.some((a) => a.code === "APP02" && a.granted)}
+    return <CompletedHome userId={access.user_id!} hasApp02={access.apps.some((a) => a.code === "APP02_DISCOVERY" && a.granted)}
       xpValue={score.xp} cathedralCount={cathedral.count} recheck={Object.values(states).filter((x) => x === "recheck").length} stale={stale}
       confirmed={answersByStage(latest)} supabase={supabase} />;
   }
@@ -213,11 +213,11 @@ async function CompletedHome(props: {
 
       <section className="v2-next" aria-labelledby="a1-home-next">
         <p className="v2-eyebrow">NEXT STAGE</p>
-        <h2 id="a1-home-next">APP02｜SELF-REALIZATION ENGINE</h2>
-        <p>人生ビジョンを実現するための成長戦略を描く。</p>
+        <h2 id="a1-home-next">APP02｜DISCOVERY</h2>
+        <p>望む人生を実現するために必要な力と、自分の可能性を発見する。APP01 で確定した内容は自動で引き継がれます。</p>
         <div className="v2-actions">
           {props.hasApp02
-            ? <Link className="ls-btn gold" href="/apps/APP02">{started ? "APP02を続ける" : "APP02を始める"} →</Link>
+            ? <Link className="ls-btn gold" href="/apps/APP02_DISCOVERY">{started ? "APP02を続ける" : "APP02を始める"} →</Link>
             : <span className="v2-pill warn">APP02 の利用権限がまだ付与されていません</span>}
           <Link className="ls-btn ghost" href="/apps/APP01/final">最終メッセージ・引き継ぎ</Link>
         </div>

@@ -91,7 +91,7 @@ async function finishLevel10(p) {
       await sql("insert into public.admin_roles(user_id, role) values($1,'super_admin')", [ids[SA]]);
     }
     for (const e of [U, W, R]) {
-      const inv = await rpcAs(ids[SA], "admin_create_invitation", [e, ["APP01", "APP02"], null, "e2e", 72], "aal2");
+      const inv = await rpcAs(ids[SA], "admin_create_invitation", [e, ["APP01", "APP02", "APP02_DISCOVERY"], null, "e2e", 72], "aal2");
       await rpcAs(ids[e], "accept_invitation", [inv.token]);
     }
     await prepare(ids[U], 0);
@@ -273,7 +273,7 @@ async function finishLevel10(p) {
   await step("T16 APP02 導線（権限あり）と既存データの不変", async () => {
     const p = await ctx.newPage();
     await p.goto(`${BASE}/apps/APP01`);
-    expect(await p.locator('a[href="/apps/APP02"]').count() >= 1, "APP02 への導線");
+    expect(await p.locator('a[href="/apps/APP02_DISCOVERY"]').count() >= 1, "APP02（DISCOVERY）への導線");
   });
 
   await ctx?.close();

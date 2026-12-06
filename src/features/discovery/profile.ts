@@ -118,3 +118,23 @@ export function relationPrompt(profile: Profile | null, abilities: { ja: string;
     ...(a0.length ? a0.map((x) => `- ${x.title}：${x.treasure.replace(/\n/g, " / ")}`) : ["- （記録なし）"]),
   ].join("\n");
 }
+
+export type LegacyEntry = { label: string; text: string; ability?: number };
+
+/**
+ * 旧 APP02（成長戦略）で本人が書いた記録（原文のまま）。DISCOVERY の回答としては扱わず、参考として表示する。
+ * 能力の対応は migration 20261206000400 の対応表（セールス力→a1、集客力→a2 … 経営力→a7）。
+ */
+export function app02LegacyEntries(profile: Profile | null, abilities: { no: number; ja: string }[] = []): LegacyEntry[] {
+  const l = profile?.app02;
+  if (!l) return [];
+  const out: LegacyEntry[] = [];
+  if (l.vision_why) out.push({ label: "その人生を実現したい理由", text: l.vision_why });
+  for (let no = 1; no <= 7; no++) {
+    const t = l.relations?.[`a${no}`];
+    if (t) out.push({ label: `${abilities.find((a) => a.no === no)?.ja ?? `能力 ${no}`}と願望の関係`, text: t, ability: no });
+  }
+  if (l.relation_summary) out.push({ label: "力が願望の実現にどうつながるか（まとめ）", text: l.relation_summary });
+  if (l.sales_own_words) out.push({ label: "伝える力（旧：セールス力）が人生に役立つ理由", text: l.sales_own_words });
+  return out;
+}

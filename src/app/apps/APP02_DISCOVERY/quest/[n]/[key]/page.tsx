@@ -184,9 +184,9 @@ async function Special({ screen, answers, outline }: { screen: Screen; answers: 
       const urls = profile ? await loadVisionUrls(supabase, visionEntries(profile).map((v) => v.key)) : {};
       return (
         <section className="dsc-panel" aria-labelledby="dsc-prof-h">
-          <h2 id="dsc-prof-h" className="dsc-h">YOUR RECORDS<span>｜APP00・APP01 から引き継いだ本人の回答</span></h2>
+          <h2 id="dsc-prof-h" className="dsc-h">YOUR RECORDS<span>｜APP00・APP01（と以前の APP02）から引き継いだ本人の回答</span></h2>
           <p className="dsc-note">本人が確定した回答を原文のまま表示しています（AI の分析や解釈は加えていません）。</p>
-          <ProfileView profile={profile} compact={screen.special === "relation"} urls={urls} />
+          <ProfileView profile={profile} compact={screen.special === "relation"} urls={urls} abilities={outline.abilities} />
         </section>
       );
     }

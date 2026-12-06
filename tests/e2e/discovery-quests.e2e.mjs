@@ -29,6 +29,10 @@ const TREASURE = "E2E-TREASURE-夕日の海で感じた自由";
 const DESIRE = "E2E-DESIRE-家族と世界を旅する";
 const SENSITIVE = "E2E-SENSITIVE-家計の詳細";
 const PURPOSE = "E2E-PURPOSE-人の可能性を広げる人生";
+// 旧 APP02（成長戦略）で本人が書いた記録（DISCOVERY に参考として引き継ぐ）
+const LEGACY_WHY = "E2E-LEGACY-家族に誇れる生き方をしたい";
+const LEGACY_SALES = "E2E-LEGACY-想いを伝えて仲間を増やす";
+const LEGACY_ATTR = "E2E-LEGACY-出会いの場を広げる";
 const GOAL_LONG = "E2E-GOAL-教室を3拠点";
 const VISION_CAPTION = "E2E-VISION-ハワイの海辺で家族と";
 const GAP = "E2E-GAP-貯蓄の詳細";
@@ -160,7 +164,7 @@ async function completeQuest(p, uid, n) {
       await sql("insert into public.profiles(id,email,display_name,status) values($1,$2,'sa','active') on conflict do nothing", [ids[SA], SA]);
       await sql("insert into public.admin_roles(user_id, role) values($1,'super_admin')", [ids[SA]]);
     }
-    for (const [e, apps] of [[U, ["APP00", "APP01", "APP02_DISCOVERY"]], [O, ["APP02_DISCOVERY"]], [N, ["APP01"]]]) {
+    for (const [e, apps] of [[U, ["APP00", "APP01", "APP02", "APP02_DISCOVERY"]], [O, ["APP02_DISCOVERY"]], [N, ["APP01"]]]) {
       const inv = await rpcAs(ids[SA], "admin_create_invitation", [e, apps, null, "e2e", 72], "aal2");
       await rpcAs(ids[e], "accept_invitation", [inv.token]);
     }
@@ -181,6 +185,9 @@ async function completeQuest(p, uid, n) {
       10: { q1: "yes", q6: "yes" },
     };
     for (const [s, a] of Object.entries(L)) await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values($1, $2, 1, $3)", [ids[U], Number(s), JSON.stringify(a)]);
+    // 旧 APP02（成長戦略）の記録：理由・セールス力との関係・集客力との関係
+    for (const [code, data] of [["vision", { why: LEGACY_WHY, confirmed: true }], ["sales", { relation: LEGACY_SALES }], ["abilities", { relations: { attraction: LEGACY_ATTR } }]])
+      await sql("insert into public.app02_steps(user_id, step_code, data) values($1, $2, $3)", [ids[U], code, JSON.stringify(data)]);
     before = await others();
   });
 
@@ -240,6 +247,9 @@ async function completeQuest(p, uid, n) {
     for (const n of [2, 5, 7, 8, 10]) expect(await p.getByTestId(`dsc-profile-level-${n}`).count() === 1, `LEVEL ${n} の確定回答`);
     await p.getByTestId("dsc-profile-level-5").locator("summary").click();
     expect((await p.getByTestId("dsc-profile-level-5").innerText()).includes(GAP), "LEVEL05 の回答");
+    const legacy = await p.getByTestId("dsc-app02-legacy").innerText();
+    expect(legacy.includes(LEGACY_WHY) && legacy.includes(LEGACY_SALES) && legacy.includes(LEGACY_ATTR), `旧 APP02 の記録 ${legacy}`);
+    expect(await p.locator('[data-testid="dsc-app02-legacy"] li[data-ability="2"]').count() === 1, "集客力 → 出会いと機会をつくる力（a2）への対応");
     await answerScreen(p, { "q1.app00": "confirmed", "q1.app01": "partly", "q1.note": "E2E：家族との時間をもっと大切にしたい" });
     await shot(p, "q01-d03-profile", true);
     await p.reload();
@@ -303,6 +313,7 @@ async function completeQuest(p, uid, n) {
     await playQuest(p, 4, {
       D12: { "a1.relation": "direct", "a2.relation": "none", "a3.relation": "hold", "q4.confirm": "differ", "q4.requirements": "E2E：時間とお金の余裕" },
     }, async () => {
+      expect((await p.getByTestId("dsc-app02-legacy").innerText()).includes(LEGACY_ATTR), "D12 に旧 APP02 の関係の記録");
       const prompt = await p.getByTestId("dsc-ai-prompt").innerText();
       expect(prompt.includes(DESIRE) && prompt.includes(TREASURE) && prompt.includes(PURPOSE) && prompt.includes(GOAL_LONG), "依頼文に本人の記録がない");
       for (const w of [SENSITIVE, GAP, "150,000", "e2e-vision", VISION_CAPTION, U]) expect(!prompt.includes(w), `依頼文に含めない情報「${w}」が含まれる`);
@@ -392,7 +403,7 @@ async function completeQuest(p, uid, n) {
     const book = p.getByTestId("dsc-book");
     expect(await book.locator("[data-chapter]").count() === 10, "10 章");
     const bt = await book.innerText();
-    for (const w of [TREASURE, DESIRE, "iPhone で先に保存", "発信", "保留", PURPOSE, GOAL_LONG, "2036-12-31", "150,000円", VISION_CAPTION, "E2E-AI整理"]) expect(bt.includes(w), `BOOK に「${w}」がない`);
+    for (const w of [TREASURE, DESIRE, "iPhone で先に保存", "発信", "保留", PURPOSE, GOAL_LONG, "2036-12-31", "150,000円", VISION_CAPTION, "E2E-AI整理", LEGACY_SALES]) expect(bt.includes(w), `BOOK に「${w}」がない`);
     expect(await book.getByTestId("dsc-book-vision").locator("img").count() === 1, "BOOK にビジョンボードの画像がない");
     expect(await book.getByTestId("dsc-motivation-chart").count() === 1 && await book.getByTestId("dsc-ability-map").count() === 1 && await book.getByTestId("dsc-book-cells").count() === 1, "図表");
     expect((await p.getByTestId("dsc-book-actions").getAttribute("data-confirmed")) === "0", "未確認のはず");
@@ -498,6 +509,32 @@ async function completeQuest(p, uid, n) {
       }
       await c.close();
     }
+  });
+
+  await step("HOME：APP02 の枠が DISCOVERY（本人の世界の画像）。旧 APP02 は HOME に出ないが、URL・データは残る", async () => {
+    const c = await loginContext(browser, U, DEVICES.pc);
+    const hp = await c.newPage();
+    await hp.goto(`${BASE}/account`);
+    const card = hp.getByTestId("ls-app-APP02_DISCOVERY");
+    const ct = await card.innerText();
+    expect(ct.includes("APP02") && ct.includes("DISCOVERY") && ct.includes("ディスカバリー"), `APP02 の枠 ${ct}`);
+    expect((await card.getAttribute("href")) === "/apps/APP02_DISCOVERY", "APP02 の枠の遷移先");
+    expect(/\/apps\/APP02_DISCOVERY\/world\/\d+/.test(await card.locator("img").getAttribute("src")), "DISCOVERY の世界の画像");
+    expect(await hp.getByTestId("ls-app-APP02").count() === 0 && await hp.getByTestId("ls-mini-APP02").count() === 0, "旧 APP02 が HOME に残っている");
+    expect(!(await hp.locator("main").innerText()).includes("SELF-REALIZATION ENGINE"), "旧 APP02 の名称が HOME に残っている");
+    await shot(hp, "home-app02-discovery");
+    const r = await hp.goto(`${BASE}/apps/APP02`);
+    expect(r.status() === 200 && /\/apps\/APP02$/.test(hp.url()), `旧 APP02 の URL ${r.status()} ${hp.url()}`);
+    await c.close();
+    // 未付与の利用者：APP02 の枠は番号と「準備中」だけ（名称を出さない）
+    const cn = await loginContext(browser, N, DEVICES.pc);
+    const np = await cn.newPage();
+    await np.goto(`${BASE}/account`);
+    const nh = await np.content();
+    // 「DISCOVERY」単体は APP00/APP01 の名称にも含まれるため、DISCOVERY 固有の語で確認する
+    for (const w of ["APP02_DISCOVERY", "ディスカバリー", "望む人生に必要な力"]) expect(!nh.includes(w), `未付与の HOME に「${w}」`);
+    expect((await np.locator("main").innerText()).includes("準備中"), "未付与の APP02 は「準備中」");
+    await cn.close();
   });
 
   await step("権限の取り消し：直後から画面 403・保存 RPC 拒否。回答・BOOK・進捗は保持", async () => {

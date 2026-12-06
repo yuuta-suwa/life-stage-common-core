@@ -224,7 +224,13 @@ export function conditionLabels(final: Screen | null): Record<string, string> {
 /** BOOK のスナップショット */
 export type BookSnapshot = { name: string; profile: Profile; answers: Answers };
 export type Book = { version_no: number; content_version: string; generated_at: string; confirmed_at: string | null; snapshot: BookSnapshot };
-export type Profile = { app00: { quest_no: number; treasure: string; confirmed_at: string }[]; app01: Record<string, Record<string, unknown>> };
+/** 旧 APP02（成長戦略）で本人が書いた記録。relations は DISCOVERY の 7 つの力（a1〜a7）に対応づけ済み */
+export type App02Legacy = { vision_why?: string; sales_own_words?: string; relation_summary?: string; relations?: Record<string, string> };
+export type Profile = {
+  app00: { quest_no: number; treasure: string; confirmed_at: string }[];
+  app01: Record<string, Record<string, unknown>>;
+  app02?: App02Legacy;
+};
 
 export function parseProfile(raw: unknown): Profile {
   const r = obj(raw);
@@ -234,7 +240,22 @@ export function parseProfile(raw: unknown): Profile {
       .filter((x) => typeof x.treasure === "string")
       .map((x) => ({ quest_no: Number(x.quest_no), treasure: String(x.treasure), confirmed_at: str(x.confirmed_at) })),
     app01: Object.fromEntries(Object.entries(obj(r.app01)).map(([k, v]) => [k, obj(v)])),
+    app02: parseLegacy(r.app02),
   };
+}
+
+function parseLegacy(raw: unknown): App02Legacy {
+  const r = obj(raw);
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const rel = Object.fromEntries(
+    Object.entries(obj(r.relations)).filter(([k, v]) => /^a[1-7]$/.test(k) && text(v)).map(([k, v]) => [k, text(v)!]),
+  );
+  const out: App02Legacy = {};
+  if (text(r.vision_why)) out.vision_why = text(r.vision_why);
+  if (text(r.sales_own_words)) out.sales_own_words = text(r.sales_own_words);
+  if (text(r.relation_summary)) out.relation_summary = text(r.relation_summary);
+  if (Object.keys(rel).length) out.relations = rel;
+  return out;
 }
 
 export function parseBook(raw: unknown): Book | null {

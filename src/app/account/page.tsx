@@ -10,12 +10,17 @@ import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { messageFor } from "@/lib/errors";
 
-/** 4 つの主アプリ（発注者のホーム画面デザイン案の文言） */
-const MAIN: { code: string; img: string; ja: string; desc: [string, string] }[] = [
-  { code: "APP00", img: "app00", ja: "自己発見", desc: ["自分の本質・価値観・可能性を", "見つける"] },
-  { code: "APP01", img: "app01", ja: "人生設計", desc: ["理想の人生を設計し、", "目的地を明確にする"] },
-  { code: "APP02", img: "app02", ja: "成長戦略", desc: ["目標達成に向けて、", "能力と戦略を高める"] },
-  { code: "APP03", img: "app03", ja: "実行・実績・認定", desc: ["計画を実行し、成果を積み上げ", "認定へつなげる"] },
+/**
+ * 4 つの主アプリ（発注者のホーム画面デザイン案の文言）。label は画面に出す番号（code はアプリ登録のコード）。
+ * APP02 の枠は DISCOVERY（2026-12-06 発注者指示：D-116）。旧 APP02「成長戦略」（code APP02）は HOME から外して保管している。
+ * 旧 APP02 を HOME に戻すときは、この行を { code: "APP02", label: "APP02", img: "app02", ja: "成長戦略", en: undefined,
+ * desc: ["目標達成に向けて、", "能力と戦略を高める"] } に戻し、HIDDEN_FROM_HOME から "APP02" を外す（データ・URL・権限は残してある）。
+ */
+const MAIN: { code: string; label: string; img: string; ja: string; en?: string; desc: [string, string]; grantedOnly?: boolean }[] = [
+  { code: "APP00", label: "APP00", img: "app00", ja: "自己発見", desc: ["自分の本質・価値観・可能性を", "見つける"] },
+  { code: "APP01", label: "APP01", img: "app01", ja: "人生設計", desc: ["理想の人生を設計し、", "目的地を明確にする"] },
+  { code: "APP02_DISCOVERY", label: "APP02", img: "app02", en: "DISCOVERY", ja: "ディスカバリー", desc: ["望む人生に必要な力と、", "自分の可能性を発見する"], grantedOnly: true },
+  { code: "APP03", label: "APP03", img: "app03", ja: "実行・実績・認定", desc: ["計画を実行し、成果を積み上げ", "認定へつなげる"] },
 ];
 /** その他のアプリ（未登録のものは「準備中」として表示のみ） */
 const MORE: { code: string; img: string; en: string; ja: string; note?: string }[] = [
@@ -24,6 +29,10 @@ const MORE: { code: string; img: string; en: string; ja: string; note?: string }
   { code: "PRIORITY_MANAGEMENT", img: "priority", en: "PRIORITY MANAGEMENT", ja: "優先順位管理" },
   { code: "ACHIEVEMENT_20", img: "achievement", en: "ACHIEVEMENT 20thRULE’s", ja: "目標達成20工程" },
 ];
+
+/** HOME に表示しないアプリ（データ・URL・権限は残す。旧 APP02「成長戦略」：D-116） */
+const HIDDEN_FROM_HOME = ["APP02"];
+const labelOf = (code: string) => MAIN.find((m) => m.code === code)?.label ?? code;
 
 function statusOf(a: { granted: boolean; base_url?: string | null } | undefined, p: AppProgress) {
   if (!a) return { label: "準備中", tone: "none" };
@@ -47,7 +56,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const mainCodes = MAIN.map((m) => m.code);
   const moreCodes = MORE.map((m) => m.code);
   // 登録済みで一覧にないアプリも漏らさず出す
-  const extra = access.apps.filter((a) => !mainCodes.includes(a.code) && !moreCodes.includes(a.code));
+  const extra = access.apps.filter((a) => !mainCodes.includes(a.code) && !moreCodes.includes(a.code) && !HIDDEN_FROM_HOME.includes(a.code));
   const cont = journey.continueWith;
   const name = access.display_name?.trim();
   const flashErr = sp.error ? messageFor(sp.error) : null;
@@ -72,7 +81,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <span>{name ? <>ようこそ、<b>{name}</b> さん。</> : "ようこそ。"}</span>
           {cont?.next ? (
             <Link href={cont.next.href} prefetch={false} data-testid="ls-continue-cta">
-              続きから：{cont.code}｜{cont.next.label} <span aria-hidden="true">→</span>
+              続きから：{labelOf(cont.code)}｜{cont.next.label} <span aria-hidden="true">→</span>
             </Link>
           ) : null}
         </p>
@@ -80,16 +89,21 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section aria-label="LIFE STAGE APPS" className="lh-apps">
           {MAIN.map((m) => {
             const a = access.apps.find((x) => x.code === m.code);
-            const st = statusOf(a, journey.apps[m.code]);
+            // 管理者認可制のアプリ（DISCOVERY）は、未付与の利用者には名称・説明を出さない（番号と「準備中」だけ）
+            const shown = m.grantedOnly && !a?.granted ? { ...m, en: "—", ja: "準備中", desc: ["利用権限が付与されると、", "ここから始められます"] as [string, string] } : m;
+            const p = journey.apps[m.code];
+            const st = statusOf(a, p);
+            // 本人の権限で配信する画像（DISCOVERY の現在の世界）。なければ静的な装飾の絵
+            const art = a?.granted && p?.image ? p.image : { src: `/v8/${m.img}.webp`, alt: "" };
             const body = (
               <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- 装飾の絵（静的配信の WebP） */}
-                <span className="lh-art"><img src={`/v8/${m.img}.webp`} alt="" loading="lazy" decoding="async" /></span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- 装飾の絵（静的配信の WebP または本人用の非公開画像） */}
+                <span className="lh-art"><img src={art.src} alt={art.alt} loading="lazy" decoding="async" /></span>
                 <span className="lh-body">
-                  <span className="lh-code">{m.code}</span>
-                  <span className="lh-en">{a?.name_en ?? "—"}</span>
-                  <span className="lh-ja">{m.ja}</span>
-                  <span className="lh-desc">{m.desc[0]}<br />{m.desc[1]}</span>
+                  <span className="lh-code">{m.label}</span>
+                  <span className="lh-en">{shown.en ?? a?.name_en ?? "—"}</span>
+                  <span className="lh-ja">{shown.ja}</span>
+                  <span className="lh-desc">{shown.desc[0]}<br />{shown.desc[1]}</span>
                   <span className="lh-foot">
                     <span className={`lh-pill ${st.tone}`}>{st.label}</span>
                     {a?.granted ? <span className="lh-go"><Arrow /></span> : null}
@@ -98,8 +112,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               </>
             );
             return a?.granted
-              ? <Link key={m.code} href={`/apps/${m.code}`} prefetch={false} className={`lh-card${cont?.code === m.code ? " current" : ""}`} data-testid={`ls-app-${m.code}`}>{body}</Link>
-              : <div key={m.code} className="lh-card off" aria-disabled="true">{body}</div>;
+              ? <Link key={m.label} href={`/apps/${m.code}`} prefetch={false} className={`lh-card${cont?.code === m.code ? " current" : ""}`} data-testid={`ls-app-${m.code}`}>{body}</Link>
+              : <div key={m.label} className="lh-card off" aria-disabled="true">{body}</div>;
           })}
         </section>
 

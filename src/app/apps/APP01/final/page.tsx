@@ -20,10 +20,12 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
   if (!snapshot) redirect("/apps/APP01/discovery");
   const stale = isBlueprintStale(stageStates(rows), true);
   const transfer3 = await loadApp03Transfer(supabase, snapshot.id);
-  const hasApp02 = access.apps.some((a) => a.code === "APP02" && a.granted);
-  // APP02 を開始済みか（APP02 の権限がある本人のみ読める。開始済みなら「続ける」）
+  // HOME の APP02 は DISCOVERY（D-116）。旧 APP02「成長戦略」への引き継ぎ欄は旧 APP02 の利用者向けに残す
+  const hasApp02 = access.apps.some((a) => a.code === "APP02_DISCOVERY" && a.granted);
+  const hasLegacyApp02 = access.apps.some((a) => a.code === "APP02" && a.granted);
+  // DISCOVERY を開始済みか（本人の回答が 1 件でもあれば「続ける」）
   const app02Started = hasApp02
-    ? Boolean((await supabase.from("app02_workspace").select("user_id").limit(1)).data?.length)
+    ? Boolean((await supabase.from("discovery_answers").select("item_key").limit(1)).data?.length)
     : false;
 
   return (
@@ -40,21 +42,21 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
       {/* Ver.2.0：承認済みの最終メッセージ（上）は変更せず、APP02 への案内を追加する。移行は本人の選択 */}
       <section className="v2-next no-print" aria-labelledby="a1-next-stage" data-testid="a1-next-stage">
         <p className="v2-eyebrow">NEXT STAGE｜APP02</p>
-        <h2 id="a1-next-stage">SELF-REALIZATION ENGINE</h2>
-        <p>人生を描くことから、人生を実現するための成長戦略へ。</p>
-        <p>あなたが描いた人生を実現するために、これからどのような力を身につけ、どのように成長していくのか。</p>
-        <p>次のクエストで、あなた自身の成長戦略を描いていきましょう。</p>
+        <h2 id="a1-next-stage">DISCOVERY</h2>
+        <p>人生を描くことから、人生を実現するために必要な力の発見へ。</p>
+        <p>あなたが描いた人生を実現するために、どのような力が必要で、どの力を身につけたいのか。</p>
+        <p>次のクエストで、あなた自身の可能性を発見していきましょう。</p>
         <div className="v2-actions">
           {hasApp02
-            ? <Link className="ls-btn gold" href="/apps/APP02" data-testid="a1-start-app02">{app02Started ? "APP02を続ける" : "APP02を始める"} →</Link>
+            ? <Link className="ls-btn gold" href="/apps/APP02_DISCOVERY" data-testid="a1-start-app02">{app02Started ? "APP02を続ける" : "APP02を始める"} →</Link>
             : <span className="v2-pill warn" data-testid="a1-app02-denied">APP02 の利用権限がまだ付与されていません。管理者にお問い合わせください。</span>}
           <Link className="ls-btn ghost" href="/apps/APP01">APP01ホームへ戻る</Link>
         </div>
-        <p className="ls-small" style={{ marginTop: 10, color: "#cfdcef" }}>APP02 へ進まなくても、APP01 の修了状態はそのまま保持されます。人生設計の APP02 への引き継ぎは、下の「引き継ぎ」で本人が確認してから行います（APP02 の既存の計画は自動では上書きされません）。</p>
+        <p className="ls-small" style={{ marginTop: 10, color: "#cfdcef" }}>APP02 へ進まなくても、APP01 の修了状態はそのまま保持されます。APP02（DISCOVERY）は、APP01 で確定した内容を本人の画面で自動的に引き継ぎます（APP01 のデータは変更しません）。</p>
       </section>
 
-      <div className="card no-print">
-        <h2 className="section-title">APP02<span>｜SELF-REALIZATION ENGINE への引き継ぎ</span></h2>
+      {hasLegacyApp02 ? <div className="card no-print">
+        <h2 className="section-title">以前の APP02<span>｜SELF-REALIZATION ENGINE（成長戦略）への引き継ぎ</span></h2>
         <Flash error={sp.error} />
         {stale ? (
           <div className="notice warn">
@@ -86,7 +88,7 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
           </form>
         )}
         <p className="small muted">人生設計を編集して再度完成させた場合は、新しい版をもう一度引き継ぎます。</p>
-      </div>
+      </div> : null}
       <div className="card no-print" id="app03">
         <h2 className="section-title">APP03<span>｜MAKE IT REAL に渡す（任意）</span></h2>
         {stale ? (

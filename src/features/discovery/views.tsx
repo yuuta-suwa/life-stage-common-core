@@ -1,5 +1,5 @@
 import { radarPoints, type MapRow, type MotivationRow, type Profile } from "./content";
-import { app00Entries, app01ConfirmedLevels, app01Entries, app01Highlights, visionEntries, type VisionEntry } from "./profile";
+import { app00Entries, app01ConfirmedLevels, app01Entries, app01Highlights, app02LegacyEntries, visionEntries, type LegacyEntry, type VisionEntry } from "./profile";
 
 const NEED = "#142330";
 const WANT = "#b29a6c";
@@ -83,8 +83,20 @@ export function AbilityMap({ rows }: { rows: MapRow[] }) {
   );
 }
 
-/** APP00・APP01 から引き継いだ本人の回答（原文のまま。AI の分析や解釈は加えない） */
-export function ProfileView({ profile, compact = false, urls = {} }: { profile: Profile | null; compact?: boolean; urls?: Record<string, string> }) {
+/** 旧 APP02（成長戦略）で本人が書いた記録（参考・原文のまま。DISCOVERY の回答ではない） */
+export function LegacyView({ entries, testId = "dsc-app02-legacy" }: { entries: LegacyEntry[]; testId?: string }) {
+  if (!entries.length) return null;
+  return (
+    <section data-testid={testId}>
+      <h3 className="dsc-h">APP02（旧版）<span>｜以前の APP02 で書いた記録（参考・原文のまま）</span></h3>
+      <p className="dsc-note">以前の APP02（成長戦略）で本人が書いた内容です。DISCOVERY の回答には自動で入れていません。答えるときの参考にしてください。</p>
+      <ul className="dsc-kv">{entries.map((x, i) => <li key={i} data-ability={x.ability}><b>{x.label}</b><span>{x.text}</span></li>)}</ul>
+    </section>
+  );
+}
+
+/** APP00・APP01（と旧 APP02）から引き継いだ本人の回答（原文のまま。AI の分析や解釈は加えない） */
+export function ProfileView({ profile, compact = false, urls = {}, abilities = [] }: { profile: Profile | null; compact?: boolean; urls?: Record<string, string>; abilities?: { no: number; ja: string }[] }) {
   if (!profile) {
     return <p className="dsc-note" role="alert">APP00・APP01 の記録を読み込めませんでした。時間をおいて再読み込みしてください。</p>;
   }
@@ -136,6 +148,7 @@ export function ProfileView({ profile, compact = false, urls = {} }: { profile: 
           <VisionGrid entries={vision.slice(0, compact ? 4 : undefined)} urls={urls} testId="dsc-profile-vision" />
         </section>
       ) : null}
+      <LegacyView entries={app02LegacyEntries(profile, abilities)} />
       {!compact && levels.length ? (
         <section>
           <h3 className="dsc-h">ALL LEVELS<span>｜APP01 全 LEVEL の確定回答</span></h3>

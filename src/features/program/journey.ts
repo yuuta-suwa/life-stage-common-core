@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Access } from "@/lib/access-policy";
 import { resumeStage, stageStates, xp, type StageRow } from "@/features/app01/logic";
 import { STAGES } from "@/features/app01/stages";
+import { loadProgress } from "@/features/discovery/data";
+import { altOf, BASE, displayLevel, imageUrl, nextQuest, questHref } from "@/features/discovery/progress";
 
 /** 各アプリの現在地（実データのみ。取得できないものは null＝「未取得」と表示する） */
 export type AppProgress = {
@@ -13,6 +15,8 @@ export type AppProgress = {
   unit: string;
   state: "none" | "doing" | "done" | "unknown" | "locked";
   next?: { label: string; href: string };
+  /** HOME のカードに使う画像（本人の権限で配信する非公開画像など） */
+  image?: { src: string; alt: string };
 };
 
 const pct = (p: AppProgress) => (p.done === null || !p.total ? null : Math.round((p.done / p.total) * 100));
@@ -44,20 +48,27 @@ export async function loadJourney(supabase: SupabaseClient, access: Access) {
     (out.APP01 as AppProgress & { xp?: number }).xp = xp(rows).xp;
   } else out.APP01 = { code: "APP01", granted: false, done: null, total: 10, unit: "LEVEL", state: "locked" };
 
-  // APP02 SELF-REALIZATION ENGINE（8 STEP）
-  if (has("APP02")) {
-    const { data } = await supabase.from("app02_steps").select("step_code, status");
-    const done = (data ?? []).filter((s) => s.status === "done").length;
-    out.APP02 = { code: "APP02", granted: true, done, total: 8, unit: "STEP", state: done >= 8 ? "done" : (data ?? []).length ? "doing" : "none", next: { label: "APP02 を続ける", href: "/apps/APP02" } };
-  } else out.APP02 = { code: "APP02", granted: false, done: null, total: 8, unit: "STEP", state: "locked" };
+  // APP02 DISCOVERY（10 QUEST）。HOME の APP02 は DISCOVERY（旧 APP02「成長戦略」は HOME から外して保管：D-116）
+  if (has("APP02_DISCOVERY")) {
+    const { progress } = await loadProgress(supabase);
+    if (progress) {
+      const done = progress.completed_count;
+      const nq = nextQuest(progress);
+      const level = displayLevel(progress);
+      out.APP02_DISCOVERY = { code: "APP02_DISCOVERY", granted: true, done, total: 10, unit: "QUEST",
+        state: progress.completed_at ? "done" : done > 0 ? "doing" : "none",
+        next: nq ? { label: `QUEST ${String(nq.no).padStart(2, "0")} ${nq.ja}`, href: questHref(nq.no) } : { label: "DISCOVERY を開く", href: BASE },
+        image: { src: imageUrl(level, true), alt: altOf(level) } };
+    } else out.APP02_DISCOVERY = { code: "APP02_DISCOVERY", granted: true, done: null, total: 10, unit: "QUEST", state: "unknown" };
+  } else out.APP02_DISCOVERY = { code: "APP02_DISCOVERY", granted: false, done: null, total: 10, unit: "QUEST", state: "locked" };
 
   // APP03（外部サイト）：進捗は取得できない
   out.APP03 = { code: "APP03", granted: has("APP03"), done: null, total: null, unit: "", state: has("APP03") ? "unknown" : "locked" };
 
-  // 次に取り組むもの：進行中の APP01 → 進行中の APP00 → 未開始で権限のあるもの（APP00→APP01→APP02）
-  const order = ["APP01", "APP00", "APP02"];
+  // 次に取り組むもの：進行中の APP01 → 進行中の APP00 → 未開始で権限のあるもの（APP00→APP01→APP02 DISCOVERY）
+  const order = ["APP01", "APP00", "APP02_DISCOVERY"];
   const cont = order.map((c) => out[c]).find((p) => p.granted && p.state === "doing")
-    ?? ["APP00", "APP01", "APP02"].map((c) => out[c]).find((p) => p.granted && p.state === "none")
+    ?? ["APP00", "APP01", "APP02_DISCOVERY"].map((c) => out[c]).find((p) => p.granted && p.state === "none")
     ?? null;
   return { apps: out, continueWith: cont };
 }

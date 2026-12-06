@@ -137,7 +137,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     ctx = await loginContext(browser, U, DEVICES["ipad-landscape"]);
     p = await ctx.newPage();
     await p.goto(`${BASE}/account`);
-    expect(await p.getByTestId("ls-mini-APP02_DISCOVERY").count() === 1, "付与済みの利用者の HOME に入口がない");
+    expect(await p.getByTestId("ls-app-APP02_DISCOVERY").count() === 1, "付与済みの利用者の HOME の APP02 枠に入口がない");
     await p.goto(HOME);
     const s = await imgState(p);
     expect(s.level === "0" && s.nw > 0 && /\/world\/0/.test(s.src), `0% 画像 ${JSON.stringify(s)}`);

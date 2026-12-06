@@ -185,7 +185,7 @@ describe("APP00・APP01 の引き継ぎ", () => {
   it("本人の確定済みの記録だけ。未回答は空（未確認）", async () => {
     const u = await invitedUser(root.id, [APP]);
     const p = await rpc<{ app00: unknown[]; app01: Record<string, unknown> }>(u.id, "discovery_profile");
-    expect(p).toEqual({ app00: [], app01: {} });
+    expect(p).toEqual({ app00: [], app01: {}, app02: {} });
     await sql("insert into public.app01_stage_history(user_id, stage_no, version, answers) values ($1, 1, 1, '{\"q9\":\"海の見える家\"}')", [u.id]);
     expect((await rpc<{ app01: Record<string, { q9: string }> }>(u.id, "discovery_profile")).app01["1"].q9).toBe("海の見える家");
   });
@@ -208,5 +208,32 @@ describe("APP00・APP01 の引き継ぎ", () => {
     expect(JSON.stringify(p)).not.toContain("999");
     const after = await sql("select count(*)::int n, md5(string_agg(answers::text, ',' order by stage_no, version)) h from public.app01_stage_history where user_id = $1", [u.id]);
     expect(after).toEqual(before);
+  });
+  it("旧 APP02（成長戦略）の本人の記述を 7 つの力に対応づけて返す。他人の記録・空欄は含まれず、旧 APP02 のデータは変わらない", async () => {
+    const u = await invitedUser(root.id, [APP]);
+    const other = await invitedUser(root.id, [APP]);
+    const step = (uid: string, code: string, data: unknown) =>
+      sql("insert into public.app02_steps(user_id, step_code, data) values ($1, $2, $3)", [uid, code, JSON.stringify(data)]);
+    await step(u.id, "vision", { why: " 家族と海辺で暮らすため ", confirmed: true });
+    await step(u.id, "sales", { relation: "想いを伝えて仲間を増やす", own_words: "伝える力は人生の土台", quiz: [] });
+    await step(u.id, "abilities", { relations: { attraction: "出会いを増やす", management: "家計を整える", education: "  " }, relation_summary: "全体のまとめ" });
+    await step(u.id, "position", { attraction: { evidence: "現在地の根拠" } });
+    await step(other.id, "sales", { relation: "他人の記録XYZ" });
+    const before = await sql("select md5(string_agg(user_id::text || step_code || data::text, ',' order by user_id, step_code)) h from public.app02_steps where user_id in ($1, $2)", [u.id, other.id]);
+    const p = await rpc<{ app02: Record<string, unknown> }>(u.id, "discovery_profile");
+    expect(p.app02).toEqual({
+      vision_why: "家族と海辺で暮らすため",
+      sales_own_words: "伝える力は人生の土台",
+      relation_summary: "全体のまとめ",
+      relations: { a1: "想いを伝えて仲間を増やす", a2: "出会いを増やす", a7: "家計を整える" },
+    });
+    expect(JSON.stringify(p)).not.toContain("他人の記録XYZ");
+    expect(JSON.stringify(p)).not.toContain("現在地の根拠");
+    const empty = await rpc<{ app02: Record<string, unknown> }>(other.id, "discovery_profile");
+    expect(empty.app02).toEqual({ relations: { a1: "他人の記録XYZ" } });
+    const after = await sql("select md5(string_agg(user_id::text || step_code || data::text, ',' order by user_id, step_code)) h from public.app02_steps where user_id in ($1, $2)", [u.id, other.id]);
+    expect(after).toEqual(before);
+    // 旧 APP02 の権限がなくても、本人の旧記録は DISCOVERY から読める（本人の記録のみ）。関数は利用者から直接呼べない
+    await expectFail(rpc(u.id, "discovery_app02_legacy_of", [u.id]), /function|permission|does not exist/);
   });
 });

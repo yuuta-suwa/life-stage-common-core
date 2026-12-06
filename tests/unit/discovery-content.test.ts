@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   conditionLabels, focusCandidates, mapRows, motivationRows, optionLabel, parseAnswers, parseCells, parseOutline,
-  radarPoints, satisfies, screenOfKey, screenTally, type Ability, type Answers, type Screen,
+  parseProfile, radarPoints, satisfies, screenOfKey, screenTally, type Ability, type Answers, type Screen,
 } from "@/features/discovery/content";
 import { bookChapters } from "@/features/discovery/book";
-import { app01ConfirmedLevels, app01Entries, app01Highlights, relationPrompt, visionEntries } from "@/features/discovery/profile";
+import { app01ConfirmedLevels, app01Entries, app01Highlights, app02LegacyEntries, relationPrompt, visionEntries } from "@/features/discovery/profile";
 
 // 原典の文言は使わない（合成データ）
 const AB: Ability[] = Array.from({ length: 7 }, (_, i) => ({ no: i + 1, src: "x", code: `P${i + 1}`, kana: "", ja: `力${i + 1}`, formal: "", lead: [] }));
@@ -164,3 +164,30 @@ describe("DISCOVERY APP01 全 10 LEVEL の引き継ぎ", () => {
     expect(vals(10)).toContain("はい");
   });
 });
+
+describe("DISCOVERY 旧 APP02（成長戦略）の記録", () => {
+  const outline = parseOutline({ version: "t", meta: { abilities: AB, levels: [], chapters: Array.from({ length: 10 }, (_, i) => ({ no: i + 1, en: `C${i + 1}`, ja: "" })) }, screens: [] })!;
+  const profile = parseProfile({
+    app00: [], app01: {},
+    app02: { vision_why: " 理由 ", relations: { a1: "伝える", a3: "仲間", a9: "範囲外", a4: "  " }, relation_summary: "まとめ", sales_own_words: 7 },
+  });
+  it("空欄・範囲外・文字列以外は捨て、7 つの力（a1〜a7）にだけ対応づける", () => {
+    expect(profile.app02).toEqual({ vision_why: "理由", relations: { a1: "伝える", a3: "仲間" }, relation_summary: "まとめ" });
+    expect(parseProfile({}).app02).toEqual({});
+  });
+  it("表示用の一覧：能力名つき・原文のまま。記録がなければ空", () => {
+    const e = app02LegacyEntries(profile, AB);
+    expect(e.map((x) => x.label)).toEqual(["その人生を実現したい理由", "力1と願望の関係", "力3と願望の関係", "力が願望の実現にどうつながるか（まとめ）"]);
+    expect(e[1]).toMatchObject({ text: "伝える", ability: 1 });
+    expect(app02LegacyEntries(null)).toEqual([]);
+    expect(app02LegacyEntries({ app00: [], app01: {} })).toEqual([]);
+  });
+  it("BOOK の第 5 章に「以前の APP02 で書いた記録」として入る（記録がなければ章に出ない）", () => {
+    const ch = bookChapters(outline, { name: "", profile, answers: {} });
+    const sec = ch[4].sections.find((s) => s.title?.startsWith("以前の APP02"));
+    expect(sec?.items.map((i) => i.value)).toEqual(["理由", "伝える", "仲間", "まとめ"]);
+    const none = bookChapters(outline, { name: "", profile: { app00: [], app01: {} }, answers: {} });
+    expect(none[4].sections.some((s) => s.title?.startsWith("以前の APP02"))).toBe(false);
+  });
+});
+
