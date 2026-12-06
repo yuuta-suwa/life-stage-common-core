@@ -66,8 +66,8 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
         ) : transfer?.status === "succeeded" ? (
           <>
             <div className="notice ok">あなたの人生設計（確定版）を APP02 に引き継ぎました。<span className="en">Handed over to APP02.</span></div>
-            {hasApp02 ? <Link className="btn gold" href="/apps/APP02">{COPY.app02Cta}</Link>
-              : <p className="small muted">APP02 の利用権限が付与されると、APP02 から引き継いだ内容を利用できます。</p>}
+            {/* この欄は旧 APP02 の権限がある人にだけ表示される（hasLegacyApp02） */}
+            <Link className="btn gold" href="/apps/APP02">{COPY.app02Cta}</Link>
           </>
         ) : transfer?.status === "failed" ? (
           <>

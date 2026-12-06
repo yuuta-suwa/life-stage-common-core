@@ -3,7 +3,7 @@
  * 実行方法は docs/APP01_TEST_CHECKLIST.md「自動E2E」を参照。
  *
  * シナリオ：管理者の招待発行 → 一般利用者の招待受諾 → APP01 権限 → LEVEL01〜10（保存・確定・再編集・再確認）
- *          → 再ログイン後の保持 → 総復習 → 最終メッセージ → APP02 引継ぎ（権限なしで失敗・保持）
+ *          → 再ログイン後の保持 → 総復習 → 最終メッセージ → 旧 APP02 引継ぎ（旧 APP02 の権限がある人のみ）
  *          → 共有（担当者のみ・選択項目のみ）→ フィードバック → 撤回 → データ分離 → 一時停止
  */
 import fs from "node:fs";
@@ -434,34 +434,34 @@ async function main() {
     await shot(p, "13-discovery");
   });
 
-  await step("最終メッセージ（原文）表示 → APP02 引継ぎは権限なしで失敗し、APP01 は保持・再試行可能", async () => {
+  await step("最終メッセージ（原文）表示 → 旧 APP02 の権限がない人には旧 APP02 への引き継ぎ欄を出さない（D-116）", async () => {
     const p = await user.newPage();
     await p.goto("/apps/APP01/final");
     expect((await p.content()).includes("二度ない人生を"), "最終メッセージが表示されていません");
     await shot(p, "14-final");
-    await p.locator('input[name="consent"]').check();
-    await p.getByRole("button", { name: /APP02/ }).first().click();
-    await p.waitForURL(/transfer=|error=/);
-    const html = await p.content();
-    expect(html.includes("人生設計は保存されています。APP02 への引き継ぎを再試行してください。"), `失敗時表示が想定外（${p.url()}）`);
-    expect(html.includes("APP02 の利用権限がまだ付与されていません"), "権限不足の理由が表示されていません");
-    await shot(p, "15-handoff-failed");
+    expect(await p.locator('input[name="consent"]').count() === 0, "旧 APP02 の権限がないのに旧 APP02 への引き継ぎ欄が出ています");
+    expect(await p.getByTestId("a1-next-stage").isVisible(), "NEXT STAGE（DISCOVERY）の案内がありません");
+    expect(await p.getByTestId("a1-app02-denied").isVisible(), "DISCOVERY 未付与の案内がありません");
     const [{ n }] = await sql("select count(*)::int n from public.app_snapshots where user_id=$1", [ids[USER]]);
-    expect(n === 1, "引継ぎ失敗でブループリントが失われました");
+    expect(n === 1, "ブループリントが保存されていません");
   });
 
-  await step("APP02 権限付与後の再試行で引継ぎ成功（同一スナップショットで冪等）", async () => {
+  await step("旧 APP02 の権限付与後は引き継ぎ欄が表示され、同意して引き継げる（二重送信しても要求は1件）", async () => {
     const page = await admin.newPage();
     await page.goto(`/admin/users/${ids[USER]}`);
     await page.locator('form:has(input[name="app_code"][value="APP02"]) button').click();
     await page.waitForLoadState("networkidle");
     const p = await user.newPage();
     await p.goto("/apps/APP01/final");
-    await p.getByRole("button", { name: /再試行|もう一度/ }).click();
-    await p.waitForURL(/transfer=/);
-    expect((await p.content()).includes("APP02 に引き継ぎました"), `再試行が成功しません（${p.url()}）`);
-    const tr = await sql("select status from public.data_transfers where user_id=$1", [ids[USER]]);
-    expect(tr.length === 1, `引継ぎ要求が重複しています：${JSON.stringify(tr)}`);
+    await p.locator('input[name="consent"]').check();
+    await p.getByRole("button", { name: /APP02/ }).first().click();
+    await p.waitForURL(/transfer=|error=/);
+    expect((await p.content()).includes("APP02 に引き継ぎました"), `引き継ぎが成功しません（${p.url()}）`);
+    await shot(p, "15-handoff-ok");
+    await p.goto("/apps/APP01/final");
+    expect(await p.locator('input[name="consent"]').count() === 0, "引き継ぎ後に同意欄が残っています");
+    const tr = await sql("select status from public.data_transfers where user_id=$1 and target_app='APP02'", [ids[USER]]);
+    expect(tr.length === 1 && tr[0].status === "succeeded", `引継ぎ要求が想定外：${JSON.stringify(tr)}`);
   });
 
   await step("Ver.2.0：完成後に LEVEL04 を個別編集 → 保存までは確定版の人生設計を維持、保存で成果物を更新（他 LEVEL の再確認は不要）", async () => {
