@@ -170,6 +170,15 @@ describe("進捗画像：非公開ストレージ", () => {
     expect(await names(u.id)).toContain("100");
     await expectFail(selectAs(u.id, "insert into storage.objects(bucket_id, name) values ('discovery-private','progress/x.webp')"), /row-level security|permission/);
   });
+  it("保管庫（discovery-archive）は利用者・管理者とも一覧・取得・書き込み不可（secret key の管理作業のみ）", async () => {
+    await sql("insert into storage.objects(bucket_id, name) values ('discovery-archive', 'pack/pack.json') on conflict do nothing");
+    expect((await sql<{ public: boolean }>("select public from storage.buckets where id = 'discovery-archive'"))[0].public).toBe(false);
+    const u = await invitedUser(root.id, [APP]);
+    for (const uid of [u.id, root.id]) {
+      expect(await selectAs(uid, "select name from storage.objects where bucket_id = 'discovery-archive'")).toEqual([]);
+      await expectFail(selectAs(uid, "insert into storage.objects(bucket_id, name) values ('discovery-archive', 'x.json')"), /row-level security|permission/);
+    }
+  });
 });
 
 describe("APP00・APP01 の引き継ぎ", () => {
