@@ -20,7 +20,7 @@ export const BOOK_ITEMS: BookItem[] = [
   { key: "story", en: "MY FUTURE LIFE STORY", ja: "未来の人生年表", href: "/apps/APP01/book/story", icon: I.story, home: true, status: "live", note: "目標・期限・最初の行動", source: "LEVEL09（＋LEVEL01・04）の確定版" },
   { key: "blueprint", en: "MY LIFE BLUEPRINT", ja: "人生設計書", href: "/apps/APP01/book/blueprint", icon: I.blueprint, home: true, status: "live", note: "目的地・現在地・距離・手段", source: "完成した人生設計（LEVEL10 確定後）" },
   { key: "message", en: "FINAL MESSAGE", ja: "最終メッセージ・APP02 へ", href: "/apps/APP01/final", icon: I.message, status: "live", note: "承認済みの全文（変更なし）", source: "人生設計の完成後" },
-  { key: "statement", en: "MY LIFE STATEMENT", ja: "人生理念", href: "/apps/APP01/book", icon: I.statement, status: "pending", note: "設問 LS01〜05 が承認待ち（INT-008）", source: "—" },
-  { key: "principles", en: "DECISION PRINCIPLES", ja: "判断軸", href: "/apps/APP01/book", icon: I.principles, status: "pending", note: "設問 DP01〜05 が承認待ち（INT-009）", source: "—" },
-  { key: "presentation", en: "MY LIFE PRESENTATION", ja: "人生プレゼンテーション", href: "/apps/APP01/book", icon: I.presentation, status: "pending", note: "16:9・ページ選択は設計済み・未実装（INT-012）", source: "—" },
+  { key: "statement", en: "MY LIFE STATEMENT", ja: "人生理念", href: "/apps/APP01/book/statement", icon: I.statement, status: "live", note: "5つの問いで、生き方の芯を言葉に", source: "本人が答える5つの問い（LS01〜05）" },
+  { key: "principles", en: "DECISION PRINCIPLES", ja: "判断軸", href: "/apps/APP01/book/principles", icon: I.principles, status: "live", note: "迷ったときに立ち返る自分との約束", source: "本人が答える5つの問い（DP01〜05）" },
+  { key: "presentation", en: "MY LIFE PRESENTATION", ja: "人生プレゼンテーション", href: "/apps/APP01/book/presentation", icon: I.presentation, status: "live", note: "16:9 のスライドで、自分の人生を語る", source: "完成した人生設計・人生理念・判断軸" },
 ];

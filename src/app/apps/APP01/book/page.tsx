@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { BOOK_ITEMS } from "@/features/app01/book-items";
+import { loadBookWorks } from "@/features/app01/book-works";
 import { hasApp01Consent, loadBlueprintState, loadLatestConfirmed } from "@/features/app01/data";
 import { Pic } from "@/features/app01/v3";
 import { HOME_PHOTO, STAGE_PHOTOS, type Photo } from "@/features/app01/photos";
@@ -12,10 +13,11 @@ export default async function BookPage() {
   const access = await requirePage({ kind: "app", code: "APP01" }, "/apps/APP01/book");
   const supabase = await createClient();
   if (!(await hasApp01Consent(supabase))) redirect("/apps/APP01");
-  const [latest, bp] = await Promise.all([loadLatestConfirmed(supabase), loadBlueprintState(supabase)]);
+  const [latest, bp, works] = await Promise.all([loadLatestConfirmed(supabase), loadBlueprintState(supabase), loadBookWorks(supabase)]);
   const ready: Record<string, boolean> = {
     discovery: Object.keys(latest).length > 0, vision: Boolean(latest[3]), budget: Boolean(latest[2]), story: Boolean(latest[9]),
     blueprint: Boolean(bp.snapshot), message: Boolean(bp.snapshot),
+    statement: works.statement?.version ? true : false, principles: works.principles?.version ? true : false, presentation: Boolean(bp.snapshot),
   };
   /** 各成果物の表紙写真（象徴的な演出。本人の画像・回答ではない） */
   const COVER: Record<string, Photo> = {
@@ -49,7 +51,7 @@ export default async function BookPage() {
               <div className="body">
                 <span className="ls-serif" style={{ fontSize: 17 }}>{b.ja}</span>
                 <span className="ls-small ls-sub">{b.note}｜元にする回答：{b.source}</span>
-                <span className={`ls-pill ${pending ? "none" : ready[b.key] ? "done" : "doing"}`}>{pending ? "未作成（承認待ち）" : ready[b.key] ? "表示できます" : "確定後に作成"}</span>
+                <span className={`ls-pill ${pending ? "none" : ready[b.key] ? "done" : "doing"}`}>{pending ? "近日公開" : ready[b.key] ? "表示できます" : b.key === "statement" || b.key === "principles" ? "書いてみる" : "確定後に作成"}</span>
               </div>
             </>
           );

@@ -434,6 +434,58 @@ async function main() {
     await shot(p, "13-discovery");
   });
 
+  await step("人生理念・判断軸：記入例を見て5問に答え、本人が確定 → 確定版が表示される（版は1）", async () => {
+    for (const kind of ["statement", "principles"]) {
+      const p = await user.newPage();
+      await p.goto(`/apps/APP01/book/${kind}`);
+      const btn = p.locator(`[data-testid="a1-work-${kind}"] .a1-work-foot button`);
+      expect((await btn.isDisabled()), "未回答で確定できてしまいます");
+      await p.locator(".a1-work-q .ex-toggle").first().click();
+      expect(await p.locator(".a1-work-q .ex").first().isVisible(), "記入例が表示されません");
+      const areas = await p.locator(".a1-work-q textarea").all();
+      expect(areas.length === 5, `設問数が5ではありません：${areas.length}`);
+      for (const [i, a] of areas.entries()) await a.fill(`${kind} の回答 ${i + 1}`);
+      await btn.click();
+      await p.locator(`[data-testid="a1-${kind}-confirmed"]`).waitFor({ timeout: 15000 });
+      await shot(p, `13b-${kind}`);
+      const rows = await sql("select version, status from public.app01_book_works where user_id=$1 and kind=$2", [ids[USER], kind]);
+      expect(rows[0]?.version === 1 && rows[0]?.status === "confirmed", `確定されていません：${JSON.stringify(rows)}`);
+      await p.close();
+    }
+  });
+
+  await step("人生プレゼン：16:9 で確定内容を表示し、ページの非表示・順序変更が保存される。他人は読めない", async () => {
+    const p = await user.newPage();
+    await p.goto("/apps/APP01/book/presentation");
+    const box = await p.locator(".a1-deck-stage").boundingBox();
+    expect(box && Math.abs(box.width / box.height - 16 / 9) < 0.02, `16:9 ではありません：${JSON.stringify(box)}`);
+    expect((await p.locator(".a1-deck-bar .ls-small").textContent())?.trim() === "1 / 10", "ページ数が 10 ではありません");
+    await p.locator(".a1-deck-bar button:has-text('次へ')").click();
+    await p.locator(".a1-deck-bar button:has-text('次へ')").click();
+    expect((await p.locator(".a1-slide").textContent()).includes("statement の回答 1"), "人生理念がスライドに出ていません");
+    await shot(p, "13c-presentation");
+    await p.locator(".a1-deck-edit summary").click();
+    await p.locator(".a1-deck-edit li").nth(4).locator("input").uncheck();
+    await p.locator(".a1-deck-edit [role=status]").waitFor();
+    await p.locator('.a1-deck-edit button[aria-label="人生理念 を上へ"]').click();
+    await p.waitForTimeout(800);
+    await p.reload();
+    expect((await p.locator(".a1-deck-bar .ls-small").textContent())?.trim() === "1 / 9", "非表示が保存されていません");
+    const rows = await sql("select content from public.app01_book_works where user_id=$1 and kind='presentation'", [ids[USER]]);
+    const order = rows[0]?.content?.pages?.map((x) => x.id) ?? [];
+    expect(order[1] === "statement", `順序が保存されていません：${order.join(",")}`);
+    for (const [name, vp] of [["iphone", { width: 390, height: 844 }], ["ipad", { width: 820, height: 1180 }]]) {
+      await p.setViewportSize(vp);
+      for (const url of ["/apps/APP01/book/presentation", "/apps/APP01/book/statement", "/apps/APP01/book"]) {
+        await p.goto(url);
+        const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(over <= 1, `${name} ${url} で ${over}px はみ出し`);
+      }
+    }
+    await shot(p, "13d-book-iphone");
+    await p.close();
+  });
+
   await step("最終メッセージ（原文）表示 → 旧 APP02 の権限がない人には旧 APP02 への引き継ぎ欄を出さない（D-116）", async () => {
     const p = await user.newPage();
     await p.goto("/apps/APP01/final");

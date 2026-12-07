@@ -198,3 +198,32 @@ describe("APP01 共有とフィードバック", () => {
     expect(out.history).toHaveLength(2);
   });
 });
+
+describe("APP01 成果物の追加（人生理念・判断軸・プレゼン）", () => {
+  it("本人だけが保存・確定でき、確定で版と履歴が残る。他人・権限なし・直接書き込みは拒否", async () => {
+    const u = await invitedUser(root.id, ["APP01"]);
+    const other = await invitedUser(root.id, ["APP01"]);
+    const noApp = await invitedUser(root.id, ["APP02"]);
+    expect((await rpc<{ changed: boolean }>(u.id, "app01_save_book_work", ["statement", { LS01: "誠実" }])).changed).toBe(true);
+    expect((await rpc<{ changed: boolean }>(u.id, "app01_save_book_work", ["statement", { LS01: "誠実" }])).changed).toBe(false);
+    expect(await rpc(u.id, "app01_confirm_book_work", ["statement"])).toMatchObject({ version: 1, changed: true });
+    expect(await rpc(u.id, "app01_confirm_book_work", ["statement"])).toMatchObject({ version: 1, changed: false });
+    await rpc(u.id, "app01_save_book_work", ["statement", { LS01: "誠実で温かい" }]);
+    const st = await selectAs<{ status: string; version: number }>(u.id, "select status, version from public.app01_book_works where kind = 'statement'");
+    expect(st).toEqual([{ status: "draft", version: 1 }]);
+    expect(await rpc(u.id, "app01_confirm_book_work", ["statement"])).toMatchObject({ version: 2 });
+    expect(await selectAs(u.id, "select version from public.app01_book_work_history order by version")).toHaveLength(2);
+    expect(await selectAs(other.id, "select * from public.app01_book_works")).toEqual([]);
+    expect(await selectAs(other.id, "select * from public.app01_book_work_history")).toEqual([]);
+    await expectFail(rpc(noApp.id, "app01_save_book_work", ["statement", {}]), "APP_ACCESS_DENIED");
+    await expectFail(rpc(u.id, "app01_save_book_work", ["other", {}]), "INVALID_REQUEST");
+    await expectFail(rpc(u.id, "app01_confirm_book_work", ["principles"]), "NOT_FOUND");
+    await expectFail(rpc(u.id, "app01_save_book_work", ["principles", { DP01: "x".repeat(40000) }]), "PAYLOAD_TOO_LARGE");
+    await expectFail(as(u.id, (c) => c.query("insert into public.app01_book_works(user_id, kind) values ($1, 'principles')", [u.id])), "permission denied");
+    await expectFail(as(u.id, (c) => c.query("update public.app01_book_work_history set version = 9")), "permission denied");
+    // 停止中の利用者は閲覧も保存もできない
+    await rpc(root.id, "admin_set_user_status", [u.id, "suspend", "test"]);
+    expect(await selectAs(u.id, "select * from public.app01_book_works")).toHaveLength(0);
+    await expectFail(rpc(u.id, "app01_save_book_work", ["statement", {}]), "ACCOUNT_NOT_ACTIVE");
+  });
+});
