@@ -1,0 +1,44 @@
+# Supabase 開発プロジェクト（Free プラン）の自動休止を防ぐための定期アクセス。
+# データは一切変更しない。キーはブラウザに公開される publishable key（秘密情報ではない）。
+# 異常時はジョブを失敗させ、GitHub の失敗通知メールで気付けるようにする。
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: "17 3 */3 * *" # 3日ごと 03:17 UTC（12:17 JST）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://zuqdciwbjpazxremxlpv.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_TIV_RtOUBM3_Agm2iI7G1w_raCrvIGV
+    steps:
+      - name: Auth health
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 \
+            "$SUPABASE_URL/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY")
+          echo "auth $code"
+          test "$code" = "200"
+
+      - name: Database reach (read-only, dummy token is always rejected)
+        run: |
+          body=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST \
+            "$SUPABASE_URL/rest/v1/rpc/integration_app03_growth_plan" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"p_token":"keepalive","p_external_user_id":"keepalive"}')
+          echo "$body"
+          code=$(echo "$body" | tail -n1)
+          test "$code" = "400"
+          echo "$body" | grep -q "INVALID_TOKEN"
+
+      - name: Report
+        if: failure()
+        run: |
+          echo "::error::Supabase が休止または異常の可能性があります。https://supabase.com/dashboard/project/zuqdciwbjpazxremxlpv を開き、休止していれば Restore を押してください。"
