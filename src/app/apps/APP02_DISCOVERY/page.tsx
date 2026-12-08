@@ -2,8 +2,10 @@ import Link from "next/link";
 import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { Flash } from "@/components/ui";
-import { loadProgress } from "@/features/discovery/data";
-import { BASE, QUESTS, awaitingCompletion, displayLevel, fxPlan, nextQuest, percentOf, questHref } from "@/features/discovery/progress";
+import { loadAnswers, loadOutline, loadProfile, loadProgress } from "@/features/discovery/data";
+import { DesireCard, PowerCards, QuestSteps, powerStats } from "@/features/discovery/parts";
+import { app01Highlights } from "@/features/discovery/profile";
+import { BASE, awaitingCompletion, displayLevel, fxPlan, nextQuest, percentOf, questHref } from "@/features/discovery/progress";
 import { BookProgress } from "@/features/discovery/book-progress";
 import { DiscoveryFx } from "@/features/discovery/fx";
 import { markCompletionSeen, markProgressSeen } from "./actions";
@@ -18,7 +20,10 @@ export const metadata = { title: "APP02 EXPANSION｜HOME" };
 export default async function DiscoveryHome({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   await requirePage({ kind: "app", code: "APP02_DISCOVERY" }, BASE);
   const sp = await searchParams;
-  const { progress, error } = await loadProgress(await createClient());
+  const supabase = await createClient();
+  const [{ progress, error }, outline, answers, profile] = await Promise.all([loadProgress(supabase), loadOutline(supabase), loadAnswers(supabase), loadProfile(supabase)]);
+  const stats = outline ? powerStats(outline, answers) : null;
+  const hl = profile ? app01Highlights(profile) : null;
 
   const title = (
     <header className="x-hero">
@@ -95,23 +100,21 @@ export default async function DiscoveryHome({ searchParams }: { searchParams: Pr
       </section>
 
       <div className="x-sec"><h2 id="dsc-quests-h">LEARNING</h2><span>10 の工程</span></div>
-      <ol className="x-steps" data-testid="dsc-quests" aria-labelledby="dsc-quests-h">
-        {QUESTS.map((q) => {
-          const state = q.no <= progress.completed_count ? "done" : q.no === progress.completed_count + 1 ? "current" : "locked";
-          const body = (
-            <>
-              <span className="no">{state === "done" ? "✓" : String(q.no).padStart(2, "0")}</span>
-              <span className="nm">{q.ja}<small>{String(q.no).padStart(2, "0")}｜{q.en}</small></span>
-              <span className="st">{state === "done" ? "完了" : state === "current" ? "いまここ" : "未開放"}</span>
-            </>
-          );
-          return (
-            <li key={q.no} className={state} data-state={state}>
-              {state === "locked" ? body : <Link href={questHref(q.no)} aria-label={`${q.ja}（${state === "done" ? "完了・見返す" : "取り組む"}）`}>{body}</Link>}
-            </li>
-          );
-        })}
-      </ol>
+      <QuestSteps completed={progress.completed_count} labelledBy="dsc-quests-h" />
+
+      {stats ? (
+        <>
+          <div className="x-sec"><h2>THE SEVEN POWERS</h2><span>7つの力の学習状況</span></div>
+          <PowerCards stats={stats} open={progress.completed_count >= 1} />
+        </>
+      ) : null}
+
+      {profile ? (
+        <>
+          <div className="x-sec"><h2>MY DESIRE</h2><span>私の人生願望</span></div>
+          <DesireCard desires={hl!.desires} purpose={hl!.purpose} />
+        </>
+      ) : null}
 
       <div className="x-sec"><h2>LIBRARY</h2><span>成果物と記録</span></div>
       <nav className="x-library" aria-label="成果物と記録">

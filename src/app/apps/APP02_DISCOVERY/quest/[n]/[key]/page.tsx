@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Flash } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { CopyButton } from "@/components/copy-button";
-import { loadBooks, loadConditions, loadOutline, loadProfile, loadProgress, loadScreen, loadVisionUrls } from "@/features/discovery/data";
-import { BASE, QUESTS, awaitingCompletion } from "@/features/discovery/progress";
+import { loadAnswers, loadBooks, loadConditions, loadOutline, loadProfile, loadProgress, loadScreen, loadVisionUrls } from "@/features/discovery/data";
+import { BASE, QUESTS, awaitingCompletion, displayLevel } from "@/features/discovery/progress";
+import { BookProgress } from "@/features/discovery/book-progress";
 import {
   SCREEN_KEY, conditionLabels, focusCandidates, mapRows, motivationRows, screenTally, screensOfQuest,
   type Answers, type Field, type Outline, type Screen,
@@ -14,7 +15,7 @@ import {
 import { Lessons, LessonView } from "@/features/discovery/lesson";
 import { AnswerField, CellsField } from "@/features/discovery/fields";
 import { AbilityMap, MotivationChart, ProfileView } from "@/features/discovery/views";
-import { relationPrompt, visionEntries } from "@/features/discovery/profile";
+import { app01Highlights, relationPrompt, visionEntries } from "@/features/discovery/profile";
 import { completeDiscovery, saveAnswer } from "../../../actions";
 
 export const metadata = { title: "APP02 EXPANSION｜QUEST" };
@@ -89,9 +90,10 @@ export default async function DiscoveryScreen({ params, searchParams }: { params
         </div>
       </header>
       <Flash error={sp.error} />
-      <div data-testid="dsc-screen" data-key={screen.key} data-required={tally.required} data-done={tally.done}>
+      <div className={screen.special === "roadmap" ? "x-wide" : undefined} data-testid="dsc-screen" data-key={screen.key} data-required={tally.required} data-done={tally.done}>
+        {screen.special === "final" ? <Special screen={screen} answers={answers} outline={outline} /> : null}
         <Lessons lessons={screen.lessons} />
-        <Special screen={screen} answers={answers} outline={outline} />
+        {screen.special !== "final" ? <Special screen={screen} answers={answers} outline={outline} /> : null}
         <Fields screen={screen} answers={answers} outline={outline} />
       </div>
       <nav className="dsc-pager" aria-label="画面の移動">
@@ -259,12 +261,28 @@ async function BookPanel() {
 
 async function FinalPanel({ screen }: { screen: Screen }) {
   const supabase = await createClient();
-  const [conds, { progress }] = await Promise.all([loadConditions(supabase), loadProgress(supabase)]);
+  const [conds, { progress }, profile, outline, answers] = await Promise.all([
+    loadConditions(supabase), loadProgress(supabase), loadProfile(supabase), loadOutline(supabase), loadAnswers(supabase),
+  ]);
   const labels = conditionLabels(screen);
   const waiting = progress ? awaitingCompletion(progress) : false;
   const done = !!progress?.completed_at;
   const allOk = !!conds && conds.length === 13 && conds.every((c) => c.satisfied);
+  const level = progress ? displayLevel(progress) : 0;
+  const desires = profile ? app01Highlights(profile).desires : [];
+  const focus = outline && answers ? focusCandidates(outline.abilities, answers).map((n) => outline.abilities.find((a) => a.no === n)?.ja).filter(Boolean) : [];
   return (
+    <>
+    {progress ? <BookProgress level={level} cleared={Array.from({ length: Math.min(progress.completed_count, 10) }, (_, i) => i + 1)} compact /> : null}
+    {done ? (
+      <section className="x-complete" data-testid="dsc-complete-message">
+        <p className="k">EXPANSION COMPLETE｜修了</p>
+        <h2>あなたは、自分の可能性を発見しました。</h2>
+        {desires.length ? <p>望む人生：<b>{desires.slice(0, 3).join("／")}</b></p> : null}
+        {focus.length ? <p>そのために伸ばしたいと選んだ力：<b>{focus.join("・")}</b></p> : null}
+        <p className="en">この本は能力の認定ではなく、これからの成長を選ぶための記録です。いつでも見返せます。</p>
+      </section>
+    ) : null}
     <section className="dsc-panel" aria-labelledby="dsc-fin-h" data-testid="dsc-final">
       <h2 id="dsc-fin-h" className="dsc-h">COMPLETION CHECK<span>｜修了条件（13 項目）</span></h2>
       {!conds ? (
@@ -281,7 +299,7 @@ async function FinalPanel({ screen }: { screen: Screen }) {
         </ul>
       )}
       {done ? (
-        <p data-testid="dsc-final-done">修了済みです。<Link href={BASE}>HOME</Link> で 100% COMPLETE の世界を見られます。</p>
+        <p data-testid="dsc-final-done">修了済みです。<Link href={`${BASE}/book`}>PERSONAL DISCOVERY BOOK</Link> と <Link href={BASE}>HOME</Link> の本でいつでも見返せます。</p>
       ) : waiting && allOk ? (
         <form action={completeDiscovery} data-testid="dsc-complete">
           <p>すべての条件を満たしています。あなた自身の操作で修了を確定してください。確定すると 100% COMPLETE になります。</p>
@@ -291,5 +309,6 @@ async function FinalPanel({ screen }: { screen: Screen }) {
         <p className="dsc-note">10 のクエストの完了と 13 の条件がそろうと、ここで修了を確定できます。</p>
       )}
     </section>
+    </>
   );
 }

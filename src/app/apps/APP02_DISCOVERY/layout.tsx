@@ -1,6 +1,7 @@
 import { requirePage } from "@/lib/access";
 import { programFonts } from "@/features/program/fonts";
 import { ProgramHeader } from "@/features/program/header";
+import { DiscoveryNav } from "@/features/discovery/nav";
 import "@/features/program/program.css";
 import "@/features/discovery/discovery.css";
 
@@ -13,6 +14,7 @@ export default async function DiscoveryLayout({ children }: { children: React.Re
   return (
     <div className={`ls-root dsc ${programFonts}`}>
       <ProgramHeader access={access} />
+      <DiscoveryNav />
       <main className="dsc-main">{children}</main>
     </div>
   );

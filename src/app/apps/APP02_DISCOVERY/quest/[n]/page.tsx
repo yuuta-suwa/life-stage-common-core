@@ -9,7 +9,7 @@ import { BASE, QUESTS } from "@/features/discovery/progress";
 import { screenOfKey, screensOfQuest } from "@/features/discovery/content";
 import { completeQuest } from "../../actions";
 
-export const metadata = { title: "APP02 DISCOVERY｜QUEST" };
+export const metadata = { title: "APP02 EXPANSION｜QUEST" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -30,9 +30,12 @@ export default async function DiscoveryQuest({ params, searchParams }: { params:
   ]);
 
   const title = (
-    <header className="dsc-title">
-      <p className="en">QUEST {pad(no)}｜{q.en}</p>
-      <h1>{q.ja}</h1>
+    <header className="x-head">
+      <div className="tx">
+        <p className="en">EXPANSION｜QUEST {pad(no)} / 10</p>
+        <h1>{q.en}<span>｜{q.ja}</span></h1>
+        <p className="dsc-ability-lead">この工程を終えると、本の区画 {pad(no)} が完成します。</p>
+      </div>
     </header>
   );
   const back = <p className="dsc-links"><Link className="ls-btn ghost" href={BASE}>HOME に戻る</Link></p>;
