@@ -17,7 +17,7 @@ import { AbilityMap, MotivationChart, ProfileView } from "@/features/discovery/v
 import { relationPrompt, visionEntries } from "@/features/discovery/profile";
 import { completeDiscovery, saveAnswer } from "../../../actions";
 
-export const metadata = { title: "APP02 DISCOVERY｜QUEST" };
+export const metadata = { title: "APP02 EXPANSION｜QUEST" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -73,10 +73,20 @@ export default async function DiscoveryScreen({ params, searchParams }: { params
 
   return (
     <>
-      <header className="dsc-title">
-        <p className="en">QUEST {pad(no)}｜{q.en}　{idx + 1}/{list.length}</p>
-        <h1>{screen.en}<span>｜{screen.ja}</span></h1>
-        {ability ? <p className="dsc-ability-lead">{ability.lead.join(" ")}<small>{ability.kana}｜正式能力名称：{ability.formal}</small></p> : null}
+      <header className={`x-head${ability ? " has-photo" : ""}`}>
+        {ability ? (
+          // eslint-disable-next-line @next/next/no-img-element -- 固定の装飾写真（本人の記録ではない）
+          <img className="ph" src={`/app02/powers/p${ability.no}.webp`} alt="" aria-hidden="true" />
+        ) : null}
+        <div className="tx">
+          <p className="en">EXPANSION｜QUEST {pad(no)} {q.ja}</p>
+          <h1>{screen.en}<span>｜{screen.ja}</span></h1>
+          {ability ? <p className="dsc-ability-lead">{ability.lead.join(" ")}<small>{ability.kana}｜正式能力名称：{ability.formal}</small></p> : null}
+          <div className="x-step" aria-label={`この工程の ${idx + 1} / ${list.length} 画面目`}>
+            <span>STEP <b>{idx + 1}</b> / {list.length}</span>
+            <span className="bar"><span style={{ width: `${((idx + 1) / Math.max(list.length, 1)) * 100}%` }} /></span>
+          </div>
+        </div>
       </header>
       <Flash error={sp.error} />
       <div data-testid="dsc-screen" data-key={screen.key} data-required={tally.required} data-done={tally.done}>

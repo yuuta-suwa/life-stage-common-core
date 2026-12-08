@@ -59,16 +59,22 @@ const others = async () => {
   for (const { table_name } of t) out[table_name] = (await sql(`select md5(coalesce(string_agg(x::text, '|' order by x::text), '')) h from public."${table_name}" x`))[0].h;
   return out;
 };
-/** 画像の表示状態（引き伸ばし・切り取りなし＝object-fit: contain・4:3 の枠） */
+/** 進捗の本の表示状態（区画の埋まり方・背景写真の読込・引き伸ばしなし） */
 const imgState = (p) => p.getByTestId("dsc-visual").evaluate(async (fig) => {
   const img = fig.querySelector("img");
   if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
   const box = fig.getBoundingClientRect();
+  const ib = img?.getBoundingClientRect();
+  const filled = [...fig.querySelectorAll("[data-filled]")].filter((e) => e.dataset.filled === "1").map((e) => Number(e.dataset.no));
   return {
     level: fig.dataset.level, failed: fig.dataset.failed, src: img?.currentSrc ?? null, nw: img?.naturalWidth ?? 0, nh: img?.naturalHeight ?? 0,
-    fit: img ? getComputedStyle(img).objectFit : null, ratio: box.width / box.height, bottom: box.bottom, right: box.right, vw: window.innerWidth,
+    filled: filled.length, maxNo: filled.length ? Math.max(...filled) : 0, sections: fig.querySelectorAll("[data-filled]").length,
+    pct: fig.querySelector(".bk-pct")?.textContent ?? "",
+    stretch: img && img.naturalWidth ? Math.abs(ib.width / ib.height - img.naturalWidth / img.naturalHeight) : 0,
+    bottom: box.bottom, right: box.right, vw: window.innerWidth,
   };
 });
+const BOOK = /\/app02\/book\/book-(960|1448)\.webp/;
 const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count()) { await p.getByTestId("dsc-fx-skip").click().catch(() => {}); await p.getByTestId("dsc-fx-home").click(); } };
 
 (async () => {
@@ -140,7 +146,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     expect(await p.getByTestId("ls-app-APP02_DISCOVERY").count() === 1, "付与済みの利用者の HOME の APP02 枠に入口がない");
     await p.goto(HOME);
     const s = await imgState(p);
-    expect(s.level === "0" && s.nw > 0 && /\/world\/0/.test(s.src), `0% 画像 ${JSON.stringify(s)}`);
+    expect(s.level === "0" && s.nw > 0 && BOOK.test(s.src) && s.filled === 0 && s.sections === 10 && s.pct.includes("0%"), `0% の本 ${JSON.stringify(s)}`);
     const cta = p.getByTestId("dsc-cta");
     expect((await cta.innerText()).includes("学習を始める"), "CTA 文言");
     expect((await cta.getAttribute("href")).endsWith("/quest/1"), "CTA 遷移先");
@@ -172,7 +178,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
       }
       await waitFxGone(p);
       const s = await imgState(p);
-      expect(s.level === String(lv) && s.failed === "0" && new RegExp(`/world/${lv}(\\?|$)`).test(s.src), `段階 ${lv} 画像 ${s.src}`);
+      expect(s.level === String(lv) && s.failed === "0" && s.nw > 0 && s.filled === lv && s.maxNo === lv && s.pct.includes(`${lv * 10}%`), `段階 ${lv} の本 ${JSON.stringify(s)}`);
       expect((await p.getByTestId("dsc-percent").getAttribute("data-percent")) === String(lv * 10), "進捗率");
       expect((await p.getByTestId("dsc-cta").innerText()).includes("続きから再開"), "再開ボタン");
       expect(await dbCount(ids[U]) === lv, "サーバーの記録数");
@@ -218,7 +224,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     await p.goto(HOME);
     await waitFxGone(p);
     const s = await imgState(p);
-    expect(s.level === "9", `修了前の段階 ${s.level}`);
+    expect(s.level === "9" && s.filled === 9 && s.maxNo === 9, `修了前の段階 ${JSON.stringify(s)}`);
     const status = await p.getByTestId("dsc-percent").innerText();
     expect(!status.includes("COMPLETE") && status.includes("修了の確認待ち"), `状態表示 ${status}`);
     expect(await p.getByTestId("dsc-complete-fx").count() === 0, "修了前に 100% 演出");
@@ -250,7 +256,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     expect(row.completed_at && row.completion_seen_at, "修了・閲覧の記録");
     await p.getByTestId("dsc-fx-home").click();
     const s = await imgState(p);
-    expect(s.level === "10" && /\/world\/10/.test(s.src) && s.nw > 0, `100% 画像 ${s.src}`);
+    expect(s.level === "10" && s.filled === 10 && s.nw > 0 && s.pct.includes("100%"), `100% の本 ${JSON.stringify(s)}`);
     expect((await p.getByTestId("dsc-percent").innerText()).includes("COMPLETE"), "COMPLETE 表示");
     await shot(p, "home-100-complete");
   });
@@ -286,40 +292,39 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     expect(lv3.join(",") === "3,2,1,0", `未到達を予告しない ${lv3}`);
     expect(!(await p3.content()).includes("100%"), "未到達の 100% の記述");
     await p3.waitForTimeout(500);
-    expect(req.every((u) => /\/world\/[0-3](\?|$)/.test(new URL(u).pathname + new URL(u).search)), `journey の取得 ${req}`);
+    expect(req.length === 0, `journey が世界の画像を取得 ${req}`);
     await c3.close();
   });
 
-  await step("Q23 性能：現在の画像と次の 1 枚だけを取得（11 枚を一括で読まない）・画像応答時間", async () => {
+  await step("Q23 性能：本の写真 1 枚だけを取得（段階ごとの画像を読まない）・表示時間", async () => {
     await rpcAs(ids[R], "discovery_mark_progress_seen"); // 演出（前の段階の画像を使う）を除いて計測する
     const c4 = await loginContext(browser, R, DEVICES.pc);
     const p4 = await c4.newPage();
     const req = [];
-    p4.on("requestfinished", async (r) => { if (r.url().includes("/world/")) req.push({ u: new URL(r.url()).pathname, t: r.timing().responseEnd }); });
+    p4.on("requestfinished", async (r) => { if (/\/world\/|\/app02\/book\//.test(r.url())) req.push({ u: new URL(r.url()).pathname, t: r.timing().responseEnd }); });
     const t0 = Date.now();
     await p4.goto(HOME);
     await waitFxGone(p4);
     await imgState(p4);
     const loadMs = Date.now() - t0;
     await p4.waitForTimeout(2000);
-    const levels = [...new Set(req.map((r) => r.u.split("/").pop()))].sort();
-    expect(levels.join(",") === "3,4", `取得した段階 ${levels}`);
+    const got = [...new Set(req.map((r) => r.u))];
+    expect(got.length === 1 && BOOK.test(got[0]), `取得した画像 ${got}`);
     const max = Math.max(...req.map((r) => r.t));
-    console.log(`      HOME 表示〜画像読込 ${loadMs}ms／画像応答 最大 ${Math.round(max)}ms（ローカル）`);
+    console.log(`      HOME 表示〜本の読込 ${loadMs}ms／画像応答 最大 ${Math.round(max)}ms（ローカル）`);
     expect(loadMs < 5000, `表示 ${loadMs}ms`);
     await c4.close();
   });
 
-  await step("Q17 エラー対応：画像の取得に失敗しても別の段階の画像を出さず、進捗率を文字で表示", async () => {
+  await step("Q17 エラー対応：本の写真の取得に失敗しても区画・進捗率は文字で表示され、別の段階を出さない", async () => {
     const c5 = await loginContext(browser, R, DEVICES.iphone);
-    await c5.route("**/world/**", (r) => r.fulfill({ status: 500, body: "" }));
+    await c5.route("**/app02/book/**", (r) => r.fulfill({ status: 500, body: "" }));
     const p5 = await c5.newPage();
     await p5.goto(HOME);
     await waitFxGone(p5);
-    const fb = p5.getByTestId("dsc-visual-fallback");
-    await fb.waitFor({ timeout: 5000 });
-    expect((await fb.innerText()).includes("30"), "進捗率の文字表示");
-    expect(await p5.locator('[data-testid="dsc-visual"] img').count() === 0, "画像が残っている");
+    const s = await imgState(p5);
+    expect(s.nw === 0 && s.level === "3" && s.filled === 3 && s.pct.includes("30%"), `写真なしの表示 ${JSON.stringify(s)}`);
+    expect((await p5.getByTestId("dsc-percent").innerText()).includes("3"), "工程数の文字表示");
     expect(await p5.getByTestId("dsc-cta").isVisible(), "再開ボタン");
     await shot(p5, "q17-image-error-iphone");
     await c5.close();
@@ -338,7 +343,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
     await c6.close();
   });
 
-  await step("Q15 レスポンシブ：PC・iPad 横/縦・iPhone・320px で横はみ出しなし、画像 4:3・引き伸ばしなし、主ボタンが初期表示内", async () => {
+  await step("Q15 レスポンシブ：PC・iPad 横/縦・iPhone・320px で横はみ出しなし、本の写真の引き伸ばしなし、主ボタンが初期表示内", async () => {
     for (const [name, dev] of Object.entries(DEVICES)) {
       const c = await loginContext(browser, R, dev);
       const pg = await c.newPage();
@@ -349,7 +354,7 @@ const waitFxGone = async (p) => { if (await p.getByTestId("dsc-clear-fx").count(
       }
       await pg.goto(HOME);
       const s = await imgState(pg);
-      expect(Math.abs(s.ratio - 4 / 3) < 0.02 && s.fit === "contain" && s.right <= s.vw + 1, `${name} 画像 ${JSON.stringify(s)}`);
+      expect(s.stretch < 0.02 && s.right <= s.vw + 1 && s.nw > 0, `${name} 本 ${JSON.stringify(s)}`);
       const cta = await pg.getByTestId("dsc-cta").boundingBox();
       if (name !== "iphone-se-320") expect(cta && cta.y + cta.height <= dev.viewport.height, `${name} CTA 位置 ${cta?.y}`);
       await shot(pg, `q15-home-${name}`);

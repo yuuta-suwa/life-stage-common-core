@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BASE, QUESTS, WORLDS, imageUrl, questHref } from "./progress";
+import { BASE, QUESTS, questHref } from "./progress";
+import { BookProgress } from "./book-progress";
 
 /**
  * QUEST PROGRESS の演出（QUEST PROGRESS SYSTEM Ver.1.0 §07・§08）。
@@ -46,13 +47,12 @@ function useTimeline(steps: number[], start: boolean) {
 }
 
 function FxImages({ from, to, revealed }: { from: number; to: number; revealed: boolean }) {
+  // 区画は工程番号順に完成する（工程は順番に開放されるため、1〜n が完了済み）
+  const upto = revealed ? to : from;
+  const cleared = Array.from({ length: Math.min(upto, 10) }, (_, i) => i + 1);
   return (
-    <div className={`dsc-fx-stage${revealed ? " revealed" : ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- 前の世界 */}
-      <img className="before" src={imageUrl(from, true)} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- 新しい世界（クロスフェードで現れる） */}
-      <img className="after" src={imageUrl(to, true)} alt={`${to * 10}%｜${WORLDS[to]}`} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
-      <span className="light" aria-hidden="true" />
+    <div className={`dsc-fx-stage book${revealed ? " revealed" : ""}`}>
+      <BookProgress level={upto} cleared={cleared} reveal={revealed ? to : null} compact />
     </div>
   );
 }
@@ -80,7 +80,7 @@ export function QuestClearFx({ from, to, onSeen }: ClearProps) {
         {phase === 0 ? (
           <><p className="ey">QUEST {String(to).padStart(2, "0")}｜{cleared?.en}</p><p className="t">QUEST CLEAR</p></>
         ) : phase === 1 ? (
-          <><p className="ey">WORLD TRANSITION</p><p className="t sm">{WORLDS[to]}</p></>
+          <><p className="ey">PAGE {String(to).padStart(2, "0")} COMPLETE</p><p className="t sm">本の区画 {String(to).padStart(2, "0")} が完成しました。</p></>
         ) : phase === 2 ? (
           <><p className="ey">NEW POSSIBILITY</p><p className="t sm">新しい可能性が見えてきました。</p></>
         ) : (

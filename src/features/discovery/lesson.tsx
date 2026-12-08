@@ -1,11 +1,11 @@
 import type { Block, Lesson } from "./content";
 
 /** 教材本文の表示（教材パックの本文をそのまま。省略・言い換えをしない） */
-export function LessonView({ lesson, level = 2 }: { lesson: Lesson; level?: 2 | 3 }) {
+export function LessonView({ lesson, level = 2, hideTitle = false }: { lesson: Lesson; level?: 2 | 3; hideTitle?: boolean }) {
   const H = level === 2 ? "h2" : "h3";
   return (
     <section className="dsc-lesson" data-src={lesson.src}>
-      <H className="dsc-lesson-h">{lesson.title}</H>
+      {hideTitle ? null : <H className="dsc-lesson-h">{lesson.title}</H>}
       {lesson.blocks.map((b, i) => (
         <BlockView key={i} b={b} />
       ))}
@@ -19,7 +19,7 @@ function BlockView({ b }: { b: Block }) {
     return (
       <dl className="dsc-lesson-list">
         {b.items.map((it, i) => (
-          <div key={i}>
+          <div key={i} style={{ "--i": i } as React.CSSProperties}>
             <dt>{it.h}</dt>
             <dd>{it.d}</dd>
           </div>
@@ -57,7 +57,7 @@ export function Lessons({ lessons }: { lessons: Lesson[] }) {
         ) : (
           <details key={l.src} className="dsc-panel dsc-fold" open={lessons.length <= 3}>
             <summary>{l.title}</summary>
-            <LessonView lesson={l} level={3} />
+            <LessonView lesson={l} level={3} hideTitle />
           </details>
         ),
       )}

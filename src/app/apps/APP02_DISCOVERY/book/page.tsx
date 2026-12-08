@@ -8,7 +8,7 @@ import { loadBooks, loadOutline, loadProgress, loadVisionUrls } from "@/features
 import { BASE, displayLevel } from "@/features/discovery/progress";
 import { bookCells, bookChapters, bookMap, bookMotivation, bookStartYear, bookVision } from "@/features/discovery/book";
 import { AbilityMap, MotivationChart, VisionGrid } from "@/features/discovery/views";
-import { ProgressVisual } from "@/features/discovery/visual";
+import { BookProgress } from "@/features/discovery/book-progress";
 import { confirmBook, generateBook } from "../actions";
 
 export const metadata = { title: "APP02 DISCOVERY｜PERSONAL DISCOVERY BOOK" };
@@ -112,7 +112,7 @@ function BookBody({ outline, book, level, urls }: { outline: NonNullable<Awaited
         <p className="ja">私の可能性発見ブック</p>
         {snap.name ? <p className="nm">{snap.name}</p> : null}
         <p className="meta">第 {book.version_no} 版｜{formatDateTime(book.generated_at)}</p>
-        <ProgressVisual level={level} priority={false} className="small" />
+        <BookProgress level={level} cleared={Array.from({ length: Math.min(level, 10) }, (_, i) => i + 1)} compact />
       </header>
       {chapters.map((c) => (
         <section key={c.no} className="dsc-book-ch" data-chapter={c.no}>

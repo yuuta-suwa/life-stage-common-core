@@ -59,7 +59,8 @@ const others = async () => {
 const imgLevel = (p) => p.getByTestId("dsc-visual").evaluate(async (fig) => {
   const img = fig.querySelector("img");
   if (img && !img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
-  return { level: fig.dataset.level, failed: fig.dataset.failed, src: img?.currentSrc ?? "", nw: img?.naturalWidth ?? 0 };
+  const filled = [...fig.querySelectorAll("[data-filled]")].filter((e) => e.dataset.filled === "1").map((e) => Number(e.dataset.no));
+  return { level: fig.dataset.level, failed: fig.dataset.failed, src: img?.currentSrc ?? "", nw: img?.naturalWidth ?? 0, filled: filled.length, maxNo: filled.length ? Math.max(...filled) : 0 };
 });
 const skipFx = async (p) => {
   if (await p.getByTestId("dsc-clear-fx").count()) { await p.getByTestId("dsc-fx-skip").click().catch(() => {}); await p.getByTestId("dsc-fx-home").click(); }
@@ -138,7 +139,7 @@ async function completeQuest(p, uid, n) {
   await skipFx(p);
   const s = await imgLevel(p);
   const want = Math.min(n, 9);
-  expect(s.level === String(want) && s.failed === "0" && s.nw > 0 && new RegExp(`/world/${want}(\\?|$)`).test(s.src), `QUEST ${n} 後の画像 ${JSON.stringify(s)}`);
+  expect(s.level === String(want) && s.failed === "0" && s.nw > 0 && s.filled === want && s.maxNo === want, `QUEST ${n} 後の本 ${JSON.stringify(s)}`);
   expect((await p.getByTestId("dsc-percent").getAttribute("data-percent")) === String(want * 10), "進捗率");
   expect(!(await p.getByTestId("dsc-percent").innerText()).includes("COMPLETE"), "修了前の COMPLETE 表示");
   expect((await p.request.get(`${HOME}/world/10`)).status() === 404, "修了前に 100% の画像を取得できた");
@@ -439,7 +440,7 @@ async function completeQuest(p, uid, n) {
     await p.getByTestId("dsc-fx-skip").click();
     await p.getByTestId("dsc-fx-home").click();
     const s = await imgLevel(p);
-    expect(s.level === "10" && /\/world\/10/.test(s.src) && s.nw > 0, `100% 画像 ${s.src}`);
+    expect(s.level === "10" && s.filled === 10 && s.nw > 0, `100% の本 ${JSON.stringify(s)}`);
     expect((await p.getByTestId("dsc-percent").innerText()).includes("COMPLETE"), "COMPLETE");
     await shot(p, "home-100-complete");
   });
