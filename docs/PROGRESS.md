@@ -1,5 +1,14 @@
 # PROGRESS｜進捗報告
 
+## 2026-12-11 (26) APP00｜LIFE STAGE ホームへ戻る導線（本番反映）
+- iPad・PC は左メニューの先頭、iPhone は上部の帯に「LIFE STAGE ホームへ戻る」（行き先は APP01 のロゴと同じ /account）。全画面演出中は非表示。画面のみの変更（DB・入力データは変更なし）。
+- 検証：lint・typecheck・単体＋DB 287・build、E2E app00 16/16、iPad／iPhone の画面サイズでクリック遷移・横はみ出し 0。
+
+## 2026-12-11 (25) APP01 → APP02 の導線を DISCOVERY に一本化（D-122）
+- APP01 最終画面の旧 APP02（成長戦略）への「APP02 へ進む」引き継ぎ欄を削除し、DISCOVERY への引き継ぎ案内とボタンに置き換え。
+- 旧引き継ぎのサーバーアクションは DISCOVERY へのリダイレクトのみ。APP01 HOME の開始判定を `discovery_answers` に修正。DB 変更なし。
+- 未検証：lint・typecheck・test・build・E2E（作業環境にパッケージを入れられないため未実行）、実機。
+
 ## 2026-12-10 (24) APP02 EXPANSION v5.3｜本番反映（発注者承認）
 - 本番 DB に migration `20261210000100_discovery_admin_overview`（読み取り専用の関数 1 つ）を適用。適用前後で利用者データの全表（件数＋内容のハッシュ）が一致することを確認（既存の入力に変化なし）。anon は実行不可・authenticated のみ。
 - main を 29be43d へ fast-forward → Vercel 本番デプロイ。
