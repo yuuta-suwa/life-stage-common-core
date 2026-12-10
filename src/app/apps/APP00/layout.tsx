@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { A0 } from "@/features/app00/content";
 import { loadProfile } from "@/features/app00/data";
-import { A0Nav } from "@/features/app00/nav";
+import { A0HomeBar, A0Nav } from "@/features/app00/nav";
 import "@/features/app00/app00.css";
 import "@/features/app00/app00-v2.css";
 import "@/features/app00/app00-v3.css";
@@ -24,6 +24,7 @@ export default async function App00Layout({ children }: { children: React.ReactN
   const profile = granted ? await loadProfile(await createClient()) : null;
   return (
     <div className={`a0-root ${cinzel.variable} ${serif.variable} ${sans.variable}${profile?.reduce_motion ? " a0-still" : ""}`}>
+      {granted ? <A0HomeBar /> : null}
       <div className={`a0-frame${granted ? "" : " solo"}`}>
         {granted ? <A0Nav /> : null}
         <div>{children}</div>

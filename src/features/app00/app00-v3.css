@@ -201,3 +201,16 @@
 /* 全画面演出（QUEST CLEAR・CHAPTER CLEAR・GRAND FINALE）は画面全体に固定する。
    親の登場アニメーションの transform が残ると fixed の基準が親になるため、全画面演出中は解除する */
 .a0-root:has(.a0-fs) .a0-main { animation: none !important; transform: none !important; }
+
+/* LIFE STAGE Program のホームへ戻る（APP01 のロゴと同じ行き先 /account）。iPhone は上部の帯、iPad 横・PC は左ナビの先頭 */
+.a0-ls-home { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--a0-navy); }
+.a0-ls-home b { display: block; font-family: var(--a0-en); font-size: 12px; letter-spacing: 0.18em; }
+.a0-ls-home small { display: block; font-size: 11px; color: var(--a0-muted); letter-spacing: 0.04em; }
+.a0-ls-home.bar { min-height: 44px; padding: 6px 16px; background: rgba(255, 252, 246, 0.94); border-bottom: 1px solid var(--a0-line); }
+.a0-nav .a0-ls-home.in-nav { display: none; }
+@media (min-width: 900px) {
+  .a0-ls-home.bar { display: none; }
+  .a0-nav .a0-ls-home.in-nav { display: flex; flex-direction: row; justify-content: flex-start; min-height: 48px; margin: -8px 0 18px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--a0-line); background: rgba(255, 255, 255, 0.6); }
+  .a0-nav .a0-ls-home.in-nav:hover { background: rgba(197, 179, 139, 0.18); }
+}
+.a0-fullscreen .a0-ls-home.bar, .a0-root:has(.a0-fs) .a0-ls-home.bar { display: none; }
