@@ -498,22 +498,18 @@ async function main() {
     expect(n === 1, "ブループリントが保存されていません");
   });
 
-  await step("旧 APP02 の権限付与後は引き継ぎ欄が表示され、同意して引き継げる（二重送信しても要求は1件）", async () => {
+  await step("旧 APP02 の権限があっても旧 APP02 への引き継ぎ欄は出さず、DISCOVERY を案内する（D-122）", async () => {
     const page = await admin.newPage();
     await page.goto(`/admin/users/${ids[USER]}`);
     await page.locator('form:has(input[name="app_code"][value="APP02"]) button').click();
     await page.waitForLoadState("networkidle");
     const p = await user.newPage();
     await p.goto("/apps/APP01/final");
-    await p.locator('input[name="consent"]').check();
-    await p.getByRole("button", { name: /APP02/ }).first().click();
-    await p.waitForURL(/transfer=|error=/);
-    expect((await p.content()).includes("APP02 に引き継ぎました"), `引き継ぎが成功しません（${p.url()}）`);
-    await shot(p, "15-handoff-ok");
-    await p.goto("/apps/APP01/final");
-    expect(await p.locator('input[name="consent"]').count() === 0, "引き継ぎ後に同意欄が残っています");
+    expect(await p.locator('input[name="consent"]').count() === 0, "旧 APP02 への引き継ぎ欄が出ています");
+    expect(await p.getByTestId("a1-next-stage").isVisible(), "NEXT STAGE（DISCOVERY）の案内がありません");
+    await shot(p, "15-next-discovery");
     const tr = await sql("select status from public.data_transfers where user_id=$1 and target_app='APP02'", [ids[USER]]);
-    expect(tr.length === 1 && tr[0].status === "succeeded", `引継ぎ要求が想定外：${JSON.stringify(tr)}`);
+    expect(tr.length === 0, `旧 APP02 への引継ぎ要求が作られました：${JSON.stringify(tr)}`);
   });
 
   await step("Ver.2.0：完成後に LEVEL04 を個別編集 → 保存までは確定版の人生設計を維持、保存で成果物を更新（他 LEVEL の再確認は不要）", async () => {
