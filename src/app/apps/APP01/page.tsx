@@ -148,7 +148,7 @@ async function CompletedHome(props: {
   // 願望ごとのメイン画像を優先し、最大 5 枚
   const picked = [...imgs].sort((a, b) => Number(Boolean(b.main)) - Number(Boolean(a.main))).slice(0, 5);
   const urls = await signedVisionUrls(supabase, picked.map((i) => i.key));
-  const started = props.hasApp02 ? Boolean((await supabase.from("app02_workspace").select("user_id").limit(1)).data?.length) : false;
+  const started = props.hasApp02 ? Boolean((await supabase.from("discovery_answers").select("item_key").limit(1)).data?.length) : false;
   const purpose = str(confirmed[4]?.q6);
   return (
     <>

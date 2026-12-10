@@ -145,3 +145,6 @@
 ## D-121 未確定事項は変更せず確認事項へ（2026-12-10）
 70 マスのセル詳細モデル、D05 と QUEST 05 の重複設問、演出の長さ（1〜2 秒／3〜5 秒）、事前事後の測定は GAP_REGISTER に登録し、現行の動作を維持する。
 
+
+## D-122 APP01 終了後の APP02 は DISCOVERY だけ（2026-12-11）
+発注者「APP01 の終了時に APP02 へと押すと旧 APP02 へ繋がる。APP02 DISCOVERY へ繋げて、データの引き継ぎも DISCOVERY にして」。APP01 最終画面の旧 APP02（成長戦略）への引き継ぎ欄を外し、引き継ぎ先を DISCOVERY に一本化。DISCOVERY は本人の APP01 確定履歴（`app01_stage_history`）を `discovery_profile` で自動で読むため、新しい送信・DB 変更はなし。旧 `handoffToApp02`／`retryHandoff` は DISCOVERY へ案内するだけにする。旧 APP02 のデータ・URL・権限・過去の引き継ぎ記録は変更しない（D-116 のまま）。APP01 HOME の「続ける／始める」判定も DISCOVERY の回答有無に修正。

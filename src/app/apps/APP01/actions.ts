@@ -82,30 +82,18 @@ export async function confirmStage(stage: number): Promise<{ ok: true; redirectT
 }
 
 
-/** 本人の確認後に APP02 へ引き継ぐ（同一スナップショットの再送は冪等） */
-export async function handoffToApp02(formData: FormData) {
-  const { supabase } = await guard();
-  if (formData.get("consent") !== "on") redirect(`${BASE}/final?error=CONSENT_REQUIRED`);
-  const { snapshot } = await loadBlueprintState(supabase);
-  if (!snapshot) redirect(`${BASE}/final?error=NOT_FOUND`);
-  // 完成後に回答が更新され、ブループリントが最新でない間は引き継がない（古い人生設計を APP02 に渡さない）
-  if (isBlueprintStale(stageStates(await loadStageRows(supabase)), true)) redirect(`${BASE}/final?error=BLUEPRINT_STALE`);
-  const { data, error } = await supabase.rpc("request_transfer", {
-    p_source_snapshot_id: snapshot.id, p_target_app: "APP02", p_schema_version: "1.0", p_consent_version: APP01_CONSENT_VERSION,
-  });
-  if (error) redirect(`${BASE}/final?error=${errorCode(error)}`);
-  const r = data as { status: string; error?: string };
-  redirect(`${BASE}/final?transfer=${r.status}`);
+/**
+ * 旧 APP02「成長戦略」への引き継ぎは廃止（D-122）。APP01 終了後の APP02 は DISCOVERY で、
+ * DISCOVERY は本人の APP01 確定履歴を自動で読むため、送信は不要。古い画面から送られた場合も DISCOVERY へ案内する。
+ */
+export async function handoffToApp02() {
+  await guard();
+  redirect("/apps/APP02_DISCOVERY");
 }
 
-export async function retryHandoff(formData: FormData) {
-  const { supabase } = await guard();
-  const id = z.uuid().safeParse(formData.get("transfer_id"));
-  if (!id.success) redirect(`${BASE}/final?error=NOT_FOUND`);
-  if (isBlueprintStale(stageStates(await loadStageRows(supabase)), true)) redirect(`${BASE}/final?error=BLUEPRINT_STALE`);
-  const { data, error } = await supabase.rpc("retry_transfer", { p_transfer_id: id.data });
-  if (error) redirect(`${BASE}/final?error=${errorCode(error)}`);
-  redirect(`${BASE}/final?transfer=${(data as { status: string }).status}`);
+export async function retryHandoff() {
+  await guard();
+  redirect("/apps/APP02_DISCOVERY");
 }
 
 /**

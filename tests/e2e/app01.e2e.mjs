@@ -486,12 +486,12 @@ async function main() {
     await p.close();
   });
 
-  await step("最終メッセージ（原文）表示 → 旧 APP02 の権限がない人には旧 APP02 への引き継ぎ欄を出さない（D-116）", async () => {
+  await step("最終メッセージ（原文）表示 → 旧 APP02 への引き継ぎ欄を出さない（D-116・D-122）", async () => {
     const p = await user.newPage();
     await p.goto("/apps/APP01/final");
     expect((await p.content()).includes("二度ない人生を"), "最終メッセージが表示されていません");
     await shot(p, "14-final");
-    expect(await p.locator('input[name="consent"]').count() === 0, "旧 APP02 の権限がないのに旧 APP02 への引き継ぎ欄が出ています");
+    expect(await p.locator('input[name="consent"]').count() === 0, "旧 APP02 への引き継ぎ欄が出ています");
     expect(await p.getByTestId("a1-next-stage").isVisible(), "NEXT STAGE（DISCOVERY）の案内がありません");
     expect(await p.getByTestId("a1-app02-denied").isVisible(), "DISCOVERY 未付与の案内がありません");
     const [{ n }] = await sql("select count(*)::int n from public.app_snapshots where user_id=$1", [ids[USER]]);

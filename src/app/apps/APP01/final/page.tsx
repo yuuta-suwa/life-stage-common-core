@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { COPY, FINAL_MESSAGE } from "@/features/app01/copy";
 import { loadApp03Transfer, loadBlueprintState, loadStageRows } from "@/features/app01/data";
 import { isBlueprintStale, stageStates } from "@/features/app01/logic";
-import { handoffToApp02, handoffToApp03, retryHandoff, retryHandoffApp03 } from "../actions";
+import { handoffToApp03, retryHandoffApp03 } from "../actions";
 import { ClearFx } from "@/features/app01/clear-fx";
 import { xp } from "@/features/app01/logic";
 
@@ -16,13 +16,12 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
   const access = await requirePage({ kind: "app", code: "APP01" }, "/apps/APP01/final");
   const sp = await searchParams;
   const supabase = await createClient();
-  const [{ snapshot, transfer }, rows] = await Promise.all([loadBlueprintState(supabase), loadStageRows(supabase)]);
+  const [{ snapshot }, rows] = await Promise.all([loadBlueprintState(supabase), loadStageRows(supabase)]);
   if (!snapshot) redirect("/apps/APP01/discovery");
   const stale = isBlueprintStale(stageStates(rows), true);
   const transfer3 = await loadApp03Transfer(supabase, snapshot.id);
-  // HOME の APP02 は DISCOVERY（D-116）。旧 APP02「成長戦略」への引き継ぎ欄は旧 APP02 の利用者向けに残す
+  // APP01 終了後の APP02 は DISCOVERY（D-116・D-122）
   const hasApp02 = access.apps.some((a) => a.code === "APP02_DISCOVERY" && a.granted);
-  const hasLegacyApp02 = access.apps.some((a) => a.code === "APP02" && a.granted);
   // DISCOVERY を開始済みか（本人の回答が 1 件でもあれば「続ける」）
   const app02Started = hasApp02
     ? Boolean((await supabase.from("discovery_answers").select("item_key").limit(1)).data?.length)
@@ -55,40 +54,25 @@ export default async function FinalPage({ searchParams }: { searchParams: Promis
         <p className="ls-small" style={{ marginTop: 10, color: "#cfdcef" }}>APP02 へ進まなくても、APP01 の修了状態はそのまま保持されます。APP02（DISCOVERY）は、APP01 で確定した内容を本人の画面で自動的に引き継ぎます（APP01 のデータは変更しません）。</p>
       </section>
 
-      {hasLegacyApp02 ? <div className="card no-print">
-        <h2 className="section-title">以前の APP02<span>｜SELF-REALIZATION ENGINE（成長戦略）への引き継ぎ</span></h2>
+      {/* APP02 の引き継ぎ先は DISCOVERY だけ（旧 APP02「成長戦略」への引き継ぎ欄は廃止。旧データ・URL は変更しない） */}
+      <div className="card no-print" data-testid="a1-handoff-discovery">
+        <h2 className="section-title">APP02<span>｜DISCOVERY への引き継ぎ</span></h2>
         <Flash error={sp.error} />
         {stale ? (
           <div className="notice warn">
-            {COPY.blueprintStale} 再完成するまで、APP02 への引き継ぎは行えません。
+            {COPY.blueprintStale} 再完成するまで、APP02（DISCOVERY）には最新の内容が反映されません。
             <div style={{ marginTop: 8 }}><Link className="btn small gold" href="/apps/APP01/level/10">LEVEL10 で再確認する</Link></div>
           </div>
-        ) : transfer?.status === "succeeded" ? (
-          <>
-            <div className="notice ok">あなたの人生設計（確定版）を APP02 に引き継ぎました。<span className="en">Handed over to APP02.</span></div>
-            {/* この欄は旧 APP02 の権限がある人にだけ表示される（hasLegacyApp02） */}
-            <Link className="btn gold" href="/apps/APP02">{COPY.app02Cta}</Link>
-          </>
-        ) : transfer?.status === "failed" ? (
-          <>
-            <div className="notice warn">
-              {COPY.app02Failed}
-              {transfer.last_error === "TARGET_APP_ACCESS_DENIED" ? "（APP02 の利用権限がまだ付与されていません。管理者にご確認ください）" : ""}
-            </div>
-            <form action={retryHandoff}>
-              <input type="hidden" name="transfer_id" value={transfer.id} />
-              <SubmitButton className="btn gold">{COPY.app02Retry}</SubmitButton>
-            </form>
-          </>
         ) : (
-          <form action={handoffToApp02}>
-            <p>APP02 では、あなたの最新の確定版の人生設計だけを、学習計画の土台として使います。APP01 の内容が書き換えられることはありません。</p>
-            <label className="check"><input type="checkbox" name="consent" required /> 人生設計（確定版）を APP02 に引き継ぐことに同意します</label>
-            <div style={{ marginTop: 12 }}><SubmitButton className="btn gold">{COPY.app02Cta}</SubmitButton></div>
-          </form>
+          <div className="notice ok">あなたの人生設計（確定版）は、APP02（DISCOVERY）に自動で引き継がれます。<span className="en">Your confirmed blueprint is handed over to APP02 DISCOVERY.</span></div>
         )}
-        <p className="small muted">人生設計を編集して再度完成させた場合は、新しい版をもう一度引き継ぎます。</p>
-      </div> : null}
+        <ul className="small">
+          <li><b>引き継ぐ内容</b>：APP01 の各 LEVEL で確定した回答（人生願望・人生の目的・目標と期限・6 大能力など）と APP00 の確定記録</li>
+          <li>DISCOVERY では本人の画面・BOOK にだけ表示されます。APP01 の内容が書き換えられることはありません。</li>
+          <li>人生設計を編集して再度完成させると、DISCOVERY には新しい確定版が反映されます。</li>
+        </ul>
+        {hasApp02 ? <div style={{ marginTop: 12 }}><Link className="btn gold" href="/apps/APP02_DISCOVERY">{COPY.app02Cta}</Link></div> : null}
+      </div>
       <div className="card no-print" id="app03">
         <h2 className="section-title">APP03<span>｜MAKE IT REAL に渡す（任意）</span></h2>
         {stale ? (
