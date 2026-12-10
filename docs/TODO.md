@@ -2,7 +2,7 @@
 
 ## APP02 EXPANSION v5.3（2026-12-10）
 - [ ] 発注者：`docs/GAP_REGISTER.md` の GAP-01〜GAP-11 の判断（AI 接続・70 マスのセル詳細・重複設問・演出の長さ・仮写真・共有同意・測定・統合表示）
-- [ ] 責任者：migration `20261210000100_discovery_admin_overview.sql` の本番適用の承認（適用まで Preview の管理画面はエラー表示）
+- [x] migration `20261210000100_discovery_admin_overview.sql` の本番適用（2026-12-10・承認済み）
 - [ ] 実機（iPhone・iPad・Mac）と Preview での Google ログインの確認
 
 ## APP02 DISCOVERY｜QUEST PROGRESS（2026-12-05）
