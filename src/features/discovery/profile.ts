@@ -138,3 +138,18 @@ export function app02LegacyEntries(profile: Profile | null, abilities: { no: num
   if (l.sales_own_words) out.push({ label: "伝える力（旧：セールス力）が人生に役立つ理由", text: l.sales_own_words });
   return out;
 }
+
+/** 依頼文：本人の願望（APP01 LEVEL01 の要約）とこの画面の問いだけ。氏名・家計・人間関係の詳細は含めない */
+export function guidePrompt(step: string, purpose: string, desires: string[], questions: string[]) {
+  return [
+    `私は自分の人生の計画を考えています。いま「${step}」という段階にいます（${purpose}）。`,
+    "私の答えを代わりに書くのではなく、私が自分で考えを深められるよう、問いかけと整理の手伝いをしてください。",
+    "条件：私が書いていない願望・経験を付け加えないこと。結論を押し付けないこと。最後に私自身の言葉でまとめるよう促すこと。",
+    "",
+    "【私の人生願望】",
+    ...(desires.length ? desires.map((d) => `- ${d}`) : ["- （まだ言葉にできていません）"]),
+    "",
+    "【いま考えている問い】",
+    ...(questions.length ? questions.map((q, i) => `${i + 1}. ${q}`) : ["1. この画面で学んだことは、私の人生願望とどうつながりますか"]),
+  ].join("\n");
+}

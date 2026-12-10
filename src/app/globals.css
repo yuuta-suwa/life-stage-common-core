@@ -378,3 +378,10 @@ dl.answers dd { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; 
   width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; color: var(--text); background: var(--white); min-height: 44px;
 }
 .sv .sv-month input[type="month"] { width: auto; }
+
+/* 管理：APP02 EXPANSION 詳細進捗 */
+.exp-q { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.exp-q i { font-style: normal; font-size: 11px; min-width: 24px; height: 22px; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid #d5dbe1; color: #8a96a3; background: #fff; }
+.exp-q i[data-st="done"] { background: #698d7d; border-color: #698d7d; color: #fff; }
+.exp-q i[data-st="now"] { border-color: #b8975a; color: #8a6d3b; background: #fbf6ea; }
+.exp-report { white-space: pre-wrap; font-size: 13px; line-height: 1.7; background: #f7f8fa; border: 1px solid #e3e7eb; border-radius: 8px; padding: 12px 14px; max-height: 420px; overflow: auto; }

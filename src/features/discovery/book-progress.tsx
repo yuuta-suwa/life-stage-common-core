@@ -40,6 +40,8 @@ export type BookState = {
   reveal?: number | null;
   /** 区画 n の完了日（表示用） */
   dates?: Record<number, string | null>;
+  /** 区画 n の短い要約（本人の保存済み回答から作ったもの） */
+  notes?: Record<number, string>;
 };
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" }) : "");
@@ -48,7 +50,7 @@ export function sectionFilled(no: number, s: Pick<BookState, "cleared" | "level"
   return no === 10 ? s.level === 10 : s.cleared.includes(no) && no <= 9;
 }
 
-export function BookProgress({ cleared, level, reveal = null, dates = {}, compact = false }: BookState & { compact?: boolean }) {
+export function BookProgress({ cleared, level, reveal = null, dates = {}, notes = {}, compact = false }: BookState & { compact?: boolean }) {
   const pct = percentOf(level);
   const complete = level === 10;
   return (
@@ -83,6 +85,7 @@ export function BookProgress({ cleared, level, reveal = null, dates = {}, compac
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[i]} /></svg>
                     <b>{SHORT[i]}</b>
                     <small>{q.en}</small>
+                    {notes[q.no] ? <q className="nt">{notes[q.no]}</q> : null}
                     <em>✓ CLEAR{dates[q.no] ? ` ${fmt(dates[q.no])}` : ""}</em>
                   </span>
                 ) : null}

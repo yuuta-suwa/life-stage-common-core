@@ -244,16 +244,26 @@ export function CellsField({ initial, save, rows, years, startYear, focus }: {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void s.flush(), TEXT_DELAY);
   };
+  const [sel, setSel] = useState<string | null>(null);
+  const filled = Object.keys(cells).length;
+  const selRow = sel ? rows.find((r) => r.no === Number(sel.split("-")[0])) : null;
+  const selYear = sel ? Number(sel.split("-")[1]) : 0;
   return (
     <div className="dsc-q" data-key="q7.cells" data-phase={s.phase}>
+      <div className="x-cells-meta" data-testid="dsc-cells-meta">
+        <span>記入 <b>{filled}</b> / {rows.length * years} マス</span>
+        <span className="bar" aria-hidden="true"><span style={{ width: `${(filled / (rows.length * years)) * 100}%` }} /></span>
+        <span className="hint">マスを選ぶと、下で大きく書けます。すべて埋める必要はありません。</span>
+      </div>
       <div className="dsc-cells-wrap" role="region" aria-label="10ヵ年70マス" tabIndex={0}>
         <table className="dsc-cells" data-testid="dsc-cells">
           <thead>
             <tr>
               <th scope="col">能力</th>
-              {Array.from({ length: years }, (_, i) => (
-                <th key={i} scope="col">YEAR {String(i + 1).padStart(2, "0")}{startYear ? <small>{startYear + i}</small> : null}</th>
-              ))}
+              {Array.from({ length: years }, (_, i) => {
+                const n = rows.filter((r) => cells[`${r.no}-${i + 1}`]).length;
+                return <th key={i} scope="col" data-filled={n > 0 ? "1" : "0"}>YEAR {String(i + 1).padStart(2, "0")}{startYear ? <small>{startYear + i}</small> : null}<i className="yc">{n}/{rows.length}</i></th>;
+              })}
             </tr>
           </thead>
           <tbody>
@@ -263,9 +273,9 @@ export function CellsField({ initial, save, rows, years, startYear, focus }: {
                 {Array.from({ length: years }, (_, i) => {
                   const k = `${r.no}-${i + 1}`;
                   return (
-                    <td key={k}>
+                    <td key={k} data-filled={cells[k] ? "1" : "0"} data-sel={sel === k ? "1" : undefined}>
                       <textarea aria-label={`${r.ja} YEAR ${i + 1}`} value={cells[k] ?? ""} maxLength={500} rows={3}
-                        onChange={(e) => set(k, e.target.value)} onBlur={() => void s.flush()} data-testid={`dsc-cell-${k}`} />
+                        onFocus={() => setSel(k)} onChange={(e) => set(k, e.target.value)} onBlur={() => void s.flush()} data-testid={`dsc-cell-${k}`} />
                     </td>
                   );
                 })}
@@ -274,6 +284,15 @@ export function CellsField({ initial, save, rows, years, startYear, focus }: {
           </tbody>
         </table>
       </div>
+      {sel && selRow ? (
+        <div className="x-cell-detail" data-testid="dsc-cell-detail">
+          <p className="k">YEAR {String(selYear).padStart(2, "0")}{startYear ? `（${startYear + selYear - 1}年）` : ""}｜{selRow.ja}<small>{selRow.code}</small>{focus.includes(selRow.no) ? <em>重点候補</em> : null}</p>
+          <p className="hint">この年、この力について「何を学び、どう実践し、どんな状態になっていたいか」を書きましょう（500 字まで・自動保存）。</p>
+          <textarea aria-label={`${selRow.ja} YEAR ${selYear}（詳細）`} value={cells[sel] ?? ""} maxLength={500} rows={5}
+            onChange={(e) => set(sel, e.target.value)} onBlur={() => void s.flush()} />
+          <p className="ct">{(cells[sel] ?? "").length} / 500</p>
+        </div>
+      ) : null}
       <div className="dsc-q-foot"><span className="dsc-opt">任意</span><SaveState phase={s.phase} code={s.code} onRetry={() => void s.flush()} /></div>
     </div>
   );

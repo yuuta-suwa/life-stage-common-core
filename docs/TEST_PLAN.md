@@ -235,3 +235,13 @@ AT01〜AT20 の自動・実DB・画面とも全件合格、Critical/High の権�
 | 本番データの保全 | 適用前後の app02_steps md5、バックアップ 58 表との照合 | 既存行の変更・削除なし |
 | 本番の画面（本人ログイン）・実機 | — | **未検証** |
 
+## APP02 EXPANSION v5.3（2026-12-10・ローカル Supabase 実スタック）
+| 試験 | 結果 |
+|---|---|
+| lint・typecheck・build | 合格 |
+| 単体＋DB（`pnpm test`） | 287/287（追加：`admin_discovery_overview` の本文非含有・担当外の非表示・一般利用者 FORBIDDEN・aal1 MFA_REQUIRED・不正な日付 INVALID_REQUEST） |
+| E2E discovery-quests | 25/25（追加：D04 カード写真 7 枚・価値カード写真 7 枚・AI GUIDE の未接続表示と依頼文に識別情報なし・F01 の A／B 写真 2 枚・70 マスの詳細入力と記入数） |
+| E2E discovery-progress | 20/20 |
+| 画面サイズ再現（PC 1440・iPad 1194・iPhone 390） | 全 37 画面＋管理画面、111 枚で横はみ出し 0。管理画面の報告文に回答本文なし |
+| 実機 | 未検証 |
+

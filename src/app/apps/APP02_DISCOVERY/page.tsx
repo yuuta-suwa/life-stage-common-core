@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { Flash } from "@/components/ui";
 import { loadAnswers, loadOutline, loadProfile, loadProgress } from "@/features/discovery/data";
-import { DesireCard, PowerCards, QuestSteps, powerStats } from "@/features/discovery/parts";
+import { DesireCard, PowerCards, QuestSteps, bookNotes, powerStats } from "@/features/discovery/parts";
 import { app01Highlights } from "@/features/discovery/profile";
 import { BASE, awaitingCompletion, displayLevel, fxPlan, nextQuest, percentOf, questHref } from "@/features/discovery/progress";
 import { BookProgress } from "@/features/discovery/book-progress";
@@ -59,7 +59,8 @@ export default async function DiscoveryHome({ searchParams }: { searchParams: Pr
       {title}
       <Flash error={sp.error} />
       <BookProgress level={level} cleared={progress.completed_quests.map((q) => q.quest_no)}
-        dates={Object.fromEntries(progress.completed_quests.map((q) => [q.quest_no, q.cleared_at]))} />
+        dates={Object.fromEntries(progress.completed_quests.map((q) => [q.quest_no, q.cleared_at]))}
+        notes={bookNotes(outline, answers, hl?.desires ?? [])} />
       <p className="dsc-status" data-testid="dsc-percent" data-percent={pct} data-count={progress.completed_count}>
         <b>{progress.completed_count}</b> / 10 工程完了
         {completed ? <span className="done">COMPLETE</span> : waiting ? <span className="wait">修了の確認待ち</span> : null}

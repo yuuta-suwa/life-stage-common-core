@@ -298,7 +298,20 @@ async function completeQuest(p, uid, n) {
   });
 
   await step("QUEST 02：7 つの力の教材（各能力）を学び、低い評価・判断できないでも完了できる", async () => {
-    await playQuest(p, 2, { D05: { "a1.need2": "1", "a1.want2": "1" }, D06: { "a2.need2": "hold" } }, async (k) => { if (k === "D05") await shot(p, "q02-d05-ability", true); });
+    await playQuest(p, 2, { D05: { "a1.need2": "1", "a1.want2": "1" }, D06: { "a2.need2": "hold" } }, async (k) => {
+      if (k === "D04") expect((await p.getByTestId("dsc-seven-cards").locator("img").count()) >= 7, "D04 に 7 つの力のカード（写真）がない");
+      if (k !== "D05") return;
+      // Ver.5.3：7 つの価値カードに 02〜08 の写真、AI GUIDE は未接続を明示し本人の識別情報を含めない
+      expect((await p.getByTestId("dsc-values").locator("img").count()) === 7, "価値カードの写真が 7 枚でない");
+      await p.getByTestId("dsc-guide-toggle").click();
+      await p.getByTestId("dsc-guide").waitFor();
+      expect((await p.getByTestId("dsc-guide-note").innerText()).includes("接続していません"), "AI 未接続の表示がない");
+      const gp = await p.getByTestId("dsc-guide-prompt").innerText();
+      expect(!gp.includes("@") && !/[0-9]{3,},?[0-9]{3}円/.test(gp), "AI GUIDE の依頼文に識別情報・金額が含まれる");
+      await shot(p, "q02-d05-guide", true);
+      await p.keyboard.press("Escape");
+      await shot(p, "q02-d05-ability", true);
+    });
     // Q02 の回答では Q05 の診断（必須）は満たされない（別の設問）
     const st = await rpcAs(ids[U], "discovery_quest_status", [5]);
     expect(st.missing.includes("a1.need"), "Q02 の回答で Q05 が満たされた");
@@ -306,7 +319,11 @@ async function completeQuest(p, uid, n) {
   });
 
   await step("QUEST 03：能力による未来の違い（7 能力）を確認して完了", async () => {
-    await playQuest(p, 3);
+    await playQuest(p, 3, {}, async (k) => {
+      if (k !== "F01") return;
+      expect((await p.getByTestId("dsc-compare").locator("img").count()) === 2, "未来比較の A/B 写真が 2 枚でない");
+      await shot(p, "q03-f01-compare", true);
+    });
     await completeQuest(p, ids[U], 3);
   });
 
@@ -370,6 +387,9 @@ async function completeQuest(p, uid, n) {
       await cell.fill("E2E：毎週ひとつ発信する");
       await cell.blur();
       await p.locator('.dsc-q[data-key="q7.cells"][data-phase="saved"]').waitFor();
+      await cell.focus();
+      expect((await p.getByTestId("dsc-cell-detail").innerText()).includes("YEAR 01"), "選択したマスの詳細入力が出ない");
+      expect((await p.getByTestId("dsc-cells-meta").innerText()).includes("記入 1"), "記入数の表示");
       await p.waitForFunction(() => document.querySelector('[data-testid="dsc-cells"]')?.textContent?.includes("2027"), null, { timeout: 8000 }).catch(() => {});
       expect((await p.getByTestId("dsc-cells").innerText()).includes("2027"), "開始年が反映されない");
       expect((await p.getByTestId("dsc-cell-1-1").inputValue()).includes("発信"), "画面更新で入力が消えた");

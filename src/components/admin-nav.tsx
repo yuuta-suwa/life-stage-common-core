@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/admin/assignments", en: "ASSIGNMENTS", ja: "担当者管理" },
   { href: "/admin/transfers", en: "TRANSFERS", ja: "連携状況" },
   { href: "/admin/self-value", en: "SELF VALUE", ja: "三の礼 実施状況" },
+  { href: "/admin/expansion", en: "EXPANSION", ja: "APP02 詳細進捗・週次報告" },
   { href: "/admin/audit", en: "AUDIT LOGS", ja: "操作履歴" },
   { href: "/admin/settings", en: "SETTINGS", ja: "設定" },
 ];

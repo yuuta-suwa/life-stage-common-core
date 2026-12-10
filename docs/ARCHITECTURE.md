@@ -73,3 +73,9 @@ life-stage-common-core/（リポジトリルート）
 - 各 APP は同じ Supabase プロジェクトの Auth セッションを共有し、起動時に `rpc('check_app_access', {p_app_code})` または `GET /api/apps/:code/access` で利用可否を確認する。
 - 各 APP 固有テーブルは `user_id uuid references profiles(id)` ＋ RLS `user_id = auth.uid() and private.has_app_access('<APP>')` を標準とする（テンプレートは DATABASE_SCHEMA.md）。
 - 別ドメインで動かす場合の SSO 方式（同一 Supabase プロジェクトでの再ログイン or 親ドメイン Cookie）は本番ドメイン決定後に確定（Q-08）。
+
+## APP02 EXPANSION v5.3（2026-12-10）
+- 写真 70 枠：`public/app02/p70/*.webp`（1200px 以下）＋ `src/features/discovery/photos.ts`（マニフェストから生成）。教材本文は従来どおり非公開 DB。画像に文字は焼き込まない。
+- 教材の表示種別（`lesson.tsx`）：価値（「0N｜見出し」）→ 写真カード、比較（WITHOUT／WITH）→ A／B 写真、その他 → 本文。原文は改変しない。
+- AI GUIDE（`ai-guide.tsx`）：クライアントの開閉のみ。依頼文はサーバーで組み立て（`profile.ts` の `guidePrompt`）、人生願望の要約と画面の問いだけを含む。外部送信はしない。
+- 管理：`public.admin_discovery_overview(date)`（SECURITY DEFINER・`private.require_admin()`・`private.can_manage_user`・監査 `discovery.admin_overview`）。返すのは状態・件数・日時だけ。

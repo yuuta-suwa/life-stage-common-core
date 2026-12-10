@@ -1,5 +1,10 @@
 # TODO｜未完了作業・依頼事項・確認事項
 
+## APP02 EXPANSION v5.3（2026-12-10）
+- [ ] 発注者：`docs/GAP_REGISTER.md` の GAP-01〜GAP-11 の判断（AI 接続・70 マスのセル詳細・重複設問・演出の長さ・仮写真・共有同意・測定・統合表示）
+- [ ] 責任者：migration `20261210000100_discovery_admin_overview.sql` の本番適用の承認（適用まで Preview の管理画面はエラー表示）
+- [ ] 実機（iPhone・iPad・Mac）と Preview での Google ログインの確認
+
 ## APP02 DISCOVERY｜QUEST PROGRESS（2026-12-05）
 - [x] 本番反映（管理者限定の先行利用・2026-12-06・D-113）
 - [ ] 諏訪優太：本番で DISCOVERY を受講し、改善点を記録（D03 の引き継ぎ・Q04 の外部 AI 方式・BOOK のビジョン画像）

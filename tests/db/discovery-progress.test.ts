@@ -127,3 +127,28 @@ describe("DISCOVERY：進捗の算出", () => {
     expect((await rpc<P>(u.id, "discovery_mark_completion_seen")).completion_seen).toBe(false);
   });
 });
+
+describe("管理者の詳細進捗・週次報告（admin_discovery_overview）", () => {
+  it("担当範囲の状態と件数だけを返し、回答本文を含まない。一般利用者・MFA 未完了は拒否", async () => {
+    const u = await invitedUser(root.id, [APP]);
+    await clear(u.id, 1);
+    await sql("insert into public.discovery_answers(user_id, item_key, value, status) values ($1, 'a1.lesson', '\"ok\"', 'answered'), ($1, 'q1.note', '\"秘密の願望メモ\"', 'answered'), ($1, 'a2.need', 'null', 'hold')", [u.id]);
+    const monday = new Date(Date.now() + 9 * 3600000);
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    const week = monday.toISOString().slice(0, 10);
+    type Row = { user_id: string; completed_count: number; cleared_this_week: number; answered: number; hold: number; abilities: { no: number; lesson: boolean; future: boolean }[] };
+    const ov = await rpc<{ users: Row[] }>(root.id, "admin_discovery_overview", [week]);
+    const mine = ov.users.find((r) => r.user_id === u.id)!;
+    expect(mine.completed_count).toBe(1);
+    expect(mine.cleared_this_week).toBe(1);
+    expect(mine.hold).toBe(1);
+    expect(mine.abilities[0]).toEqual({ no: 1, lesson: true, future: false });
+    expect(JSON.stringify(ov)).not.toContain("秘密の願望メモ");
+    // 権限のない利用者は含まれない
+    const other = await invitedUser(root.id, ["APP01"]);
+    expect(ov.users.some((r) => r.user_id === other.id)).toBe(false);
+    await expectFail(rpc(u.id, "admin_discovery_overview", [week]), "FORBIDDEN");
+    await expectFail(rpc(root.id, "admin_discovery_overview", [week], "aal1"), "MFA_REQUIRED");
+    await expectFail(rpc(root.id, "admin_discovery_overview", ["1999-01-01"]), "INVALID_REQUEST");
+  });
+});

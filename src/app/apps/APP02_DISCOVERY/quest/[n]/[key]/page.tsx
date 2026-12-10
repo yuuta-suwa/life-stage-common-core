@@ -13,10 +13,13 @@ import {
   type Answers, type Field, type Outline, type Screen,
 } from "@/features/discovery/content";
 import { Lessons, LessonView } from "@/features/discovery/lesson";
+import { photoOf, photoSrc } from "@/features/discovery/photos";
+import { PowerCards, powerStats } from "@/features/discovery/parts";
 import { AnswerField, CellsField } from "@/features/discovery/fields";
 import { AbilityMap, MotivationChart, ProfileView } from "@/features/discovery/views";
-import { app01Highlights, relationPrompt, visionEntries } from "@/features/discovery/profile";
+import { app01Highlights, guidePrompt, relationPrompt, visionEntries } from "@/features/discovery/profile";
 import { completeDiscovery, saveAnswer } from "../../../actions";
+import { AiGuide } from "@/features/discovery/ai-guide";
 
 export const metadata = { title: "APP02 EXPANSION｜QUEST" };
 
@@ -71,13 +74,20 @@ export default async function DiscoveryScreen({ params, searchParams }: { params
   const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
   const tally = screenTally(screen, answers);
   const ability = screen.ability ? outline.abilities.find((a) => a.no === screen.ability) : null;
+  const gProfile = await loadProfile(supabase);
+  const gDesires = gProfile ? app01Highlights(gProfile).desires.slice(0, 3) : [];
+  const gFields = [...screen.fields, ...(screen.abilities ?? []).flatMap((b) => b.fields)];
+  const gQuestions = Array.from(new Set(gFields.filter((f) => f.kind !== "ack" && f.kind !== "cells").map((f) => f.label.replace(/\s+/g, " ").slice(0, 120)))).slice(0, 5);
+  const gStep = `QUEST ${pad(no)} ${q.ja}／${screen.ja}`;
+  const gPurpose = ability ? `「${ability.ja}」が自分の人生願望の実現にどう関わるかを考える` : `${q.ja}を通して、自分の人生に必要な力と計画を明らかにする`;
+  const guide = { step: gStep, purpose: gPurpose, desires: gDesires, questions: gQuestions, prompt: guidePrompt(gStep, gPurpose, gDesires, gQuestions), links: AI_LINKS };
 
   return (
     <>
       <header className={`x-head${ability ? " has-photo" : ""}`}>
         {ability ? (
           // eslint-disable-next-line @next/next/no-img-element -- 固定の装飾写真（本人の記録ではない）
-          <img className="ph" src={`/app02/powers/p${ability.no}.webp`} alt="" aria-hidden="true" />
+          <img className="ph" src={photoSrc(photoOf(ability.no, 1)!.slot)} alt="" aria-hidden="true" />
         ) : null}
         <div className="tx">
           <p className="en">EXPANSION｜QUEST {pad(no)} {q.ja}</p>
@@ -90,9 +100,16 @@ export default async function DiscoveryScreen({ params, searchParams }: { params
         </div>
       </header>
       <Flash error={sp.error} />
+      <AiGuide data={guide} />
       <div className={screen.special === "roadmap" ? "x-wide" : undefined} data-testid="dsc-screen" data-key={screen.key} data-required={tally.required} data-done={tally.done}>
         {screen.special === "final" ? <Special screen={screen} answers={answers} outline={outline} /> : null}
-        <Lessons lessons={screen.lessons} />
+        {no === 2 && idx === 0 && !ability ? (
+          <section className="dsc-panel" aria-label="7つの力" data-testid="dsc-seven-cards">
+            <h2 className="dsc-lesson-h">THE SEVEN POWERS OF LIFE｜人生を豊かにする7つの力</h2>
+            <PowerCards stats={powerStats(outline, answers)} open detail />
+          </section>
+        ) : null}
+        <Lessons lessons={screen.lessons} ability={screen.ability ?? null} />
         {screen.special !== "final" ? <Special screen={screen} answers={answers} outline={outline} /> : null}
         <Fields screen={screen} answers={answers} outline={outline} />
       </div>
