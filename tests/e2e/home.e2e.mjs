@@ -65,7 +65,7 @@ async function rpcAs(uid, fn, args = [], aal = "aal1") {
     expect((await p.locator(".lh-card.off").count()) === 2, "権限のない APP02・APP03 は押せない表示");
     expect((await p.getByTestId("ls-app-APP00").innerText()).includes("未開始"), "APP00 の状態");
     expect((await p.getByTestId("ls-mini-SELF_VALUE").locator("a").count()) === 1, "SELF VALUE は開ける");
-    expect((await p.getByTestId("ls-mini-PRIORITY_MANAGEMENT").innerText()).includes("準備中"), "未登録のアプリは準備中");
+    expect((await p.getByTestId("ls-mini-ACHIEVEMENT_20").innerText()).includes("準備中"), "未登録のアプリは準備中");
     expect(await p.getByTestId("ls-continue-cta").isVisible(), "続きから");
     expect(!(await p.locator("#display_name").count()), "設定は HOME に出さない（MY PAGE に移設）");
     await p.screenshot({ path: path.join(SHOTS, "home-pc-full.png"), fullPage: true });
